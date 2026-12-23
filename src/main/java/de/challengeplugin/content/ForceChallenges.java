@@ -25,6 +25,8 @@ public final class ForceChallenges {
         force(m, "force_item", "Force Item", Material.DIAMOND, "Besorge rechtzeitig das vorgegebene Item", 360, false, Type.ITEM);
         force(m, "force_advancement", "Force Advancement", Material.KNOWLEDGE_BOOK, "Schaffe rechtzeitig das vorgegebene Advancement", 600, false, Type.ADVANCEMENT);
         force(m, "force_essen", "Force Food", Material.COOKED_BEEF, "Iss rechtzeitig das vorgegebene Essen", 360, false, Type.ESSEN);
+        force(m, "force_craften", "Force Crafting", Material.CRAFTING_TABLE, "Crafte rechtzeitig das vorgegebene Item", 300, false, Type.CRAFTEN);
+        force(m, "force_struktur", "Force Struktur", Material.BELL, "Finde rechtzeitig das vorgegebene Bauwerk", 900, false, Type.STRUKTUR);
         force(m, "force_schaden", "Force Schaden", Material.REDSTONE, "Erleide rechtzeitig die vorgegebene Menge Schaden auf einmal", 120, false, Type.SCHADEN);
         force(m, "force_alles", "Force Alles", Material.NETHER_STAR, "Bei jeder Runde eine andere Art von Aufgabe", 360, false, Type.values());
     }
@@ -60,6 +62,7 @@ public final class ForceChallenges {
             c.trigger = next;
             java.util.function.BiConsumer<Player, Target> success = (p, t) -> {
                 if (!done.add(p.getUniqueId())) return;
+                c.plugin.stats.event(RoundStats.Kind.GESCHAFFT, t.name(), t.entry().image(), net.kyori.adventure.text.Component.text(p.getName()), c.plugin.teams.unit(p));
                 Util.say("<green>✔ {0}</green> hat es geschafft: <white>{1}", p.getName(), t.name());
                 Util.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1);
             };

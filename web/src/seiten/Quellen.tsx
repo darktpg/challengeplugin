@@ -1,6 +1,5 @@
 import { CopyIcon, CopyPlusIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { toast } from "sonner"
 
 import { Seite, Sicher } from "@/components/bausteine"
 import { Button } from "@/components/ui/button"
@@ -8,24 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { hole, sende } from "@/lib/api"
 import { melde, useDaten } from "@/lib/daten"
 import { t } from "@/lib/i18n"
+import { kopiere } from "@/lib/kopiere"
 import { Ansicht } from "@/obs/Ansicht"
 import { Designer } from "@/obs/Designer"
-import { BEISPIEL, VORLAGEN, neueId, type Design, type Quelle } from "@/obs/modell"
-
-export async function kopiere(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-  } catch {
-    // Ohne HTTPS gibt es keine Zwischenablage-API, daher der alte Weg.
-    const f = document.createElement("textarea")
-    f.value = text
-    document.body.append(f)
-    f.select()
-    document.execCommand("copy")
-    f.remove()
-  }
-  toast.success(t("Adresse kopiert"))
-}
+import { BEISPIEL, VORLAGEN, auffrischen, neueId, type Design, type Quelle } from "@/obs/modell"
 
 function Vorschau({ design }: { design: Design }) {
   const { live } = useDaten()
@@ -40,7 +25,7 @@ function Vorschau({ design }: { design: Design }) {
   return (
     <div ref={box} className="schachbrett relative aspect-video overflow-hidden rounded-t-xl border-b">
       <div className="absolute top-1/2 left-1/2" style={{ transform: `translate(-50%,-50%) scale(${k})` }}>
-        <Ansicht design={design} live={live.ziel.stand.length ? live : BEISPIEL} />
+        <Ansicht design={design} live={live.ziel.stand.length ? live : BEISPIEL} vorschau />
       </div>
     </div>
   )
@@ -51,7 +36,7 @@ export function Quellen() {
   const [neu, setNeu] = useState(false)
   const [offen, setOffen] = useState<{ schluessel: string | null; design: Design } | null>(null)
   const [weg, setWeg] = useState<Quelle | null>(null)
-  const lade = useCallback(() => hole<Quelle[]>("quellen").then((l) => setQuellen(l.sort((a, b) => a.design.name.localeCompare(b.design.name)))).catch(melde), [])
+  const lade = useCallback(() => hole<Quelle[]>("quellen").then((l) => setQuellen(l.map((q) => ({ ...q, design: auffrischen(q.design) })).sort((a, b) => a.design.name.localeCompare(b.design.name)))).catch(melde), [])
   useEffect(() => void lade(), [lade])
 
   if (offen)

@@ -77,6 +77,45 @@ public final class MiscChallenges {
             c.always(PlayerRespawnEvent.class, e -> given.remove(e.getPlayer().getUniqueId()));
             c.onDisable(() -> Bukkit.getOnlinePlayers().forEach(p -> p.setAbsorptionAmount(0)));
         });
+        m.add(SONSTIGE, "volle_herzen_tot", "Volle Herzen sind tödlich", Material.GLISTERING_MELON_SLICE, "Du startest mit halbem Leben. Sind alle Herzen voll, stirbst du", c -> {
+            Set<UUID> ready = c.set();
+            c.everyPlayer(5, p -> {
+                double max = Compat.maxHealth(p);
+                if (ready.add(p.getUniqueId())) { p.setHealth(Math.max(1, max / 2)); return; }
+                if (p.getHealth() >= max) Util.kill(p, "Alle Herzen voll");
+            });
+            c.always(PlayerRespawnEvent.class, e -> ready.remove(e.getPlayer().getUniqueId()));
+        });
+        m.add(SONSTIGE, "gleiche_herzen_tot", "Gleiche Herzen sind tödlich", Material.POPPY, "Haben zwei Spieler gleich viele Herzen, sterben beide", c -> {
+            Setting grace = c.num("schonfrist", "Schonfrist nach Start und Respawn", 15, 3, 120, 1, " s");
+            // Durch die normale Heilung landen alle irgendwann bei vollen Herzen; ohne diese Ausnahme wäre die Runde nicht zu gewinnen.
+            Setting full = c.bool("voll", "Auch volle Herzen zählen (dann ohne natürliche Heilung)", false);
+            c.on(EntityRegainHealthEvent.class, e -> { if (full.on() && e.getEntity() instanceof Player && (e.getRegainReason() == EntityRegainHealthEvent.RegainReason.SATIATED || e.getRegainReason() == EntityRegainHealthEvent.RegainReason.REGEN)) e.setCancelled(true); });
+            Map<UUID, Integer> safe = c.map();
+            c.every(20, () -> {
+                Map<Integer, Player> seen = new HashMap<>();
+                List<Player> all = c.players();
+                for (Player p : all) {
+                    Integer left = safe.get(p.getUniqueId());
+                    if (left == null) {
+                        safe.put(p.getUniqueId(), grace.get());
+                        if (!full.on()) continue;
+                        // Alle starten mit vollem Leben, also gleich: jedem einen freien Wert geben.
+                        Set<Integer> used = new HashSet<>();
+                        for (Player o : all) if (o != p) used.add((int) Math.ceil(o.getHealth()));
+                        for (int h = (int) Compat.maxHealth(p); h > 0; h--) if (!used.contains(h)) { p.setHealth(h); break; }
+                        continue;
+                    }
+                    if (left > 0) { safe.put(p.getUniqueId(), left - 1); continue; }
+                    if (!full.on() && p.getHealth() >= Compat.maxHealth(p)) continue;
+                    Player o = seen.putIfAbsent((int) Math.ceil(p.getHealth()), p);
+                    if (o == null) continue;
+                    Util.kill(o, Lang.t("Gleich viele Herzen wie {0}", p.getName()));
+                    Util.kill(p, Lang.t("Gleich viele Herzen wie {0}", o.getName()));
+                }
+            });
+            c.always(PlayerRespawnEvent.class, e -> safe.remove(e.getPlayer().getUniqueId()));
+        });
         m.add(SONSTIGE, "quiz", "Quizfragen", Material.WRITABLE_BOOK, "Immer wieder eine Minecraft-Frage. Wer nicht rechtzeitig richtig antwortet, stirbt", c -> ask(c, 300, 30, () -> Util.pick(QUIZ)));
         m.add(SONSTIGE, "mathe", "Matheaufgaben", Material.COMPARATOR, "Löse die Rechenaufgabe im Chat, bevor die Zeit abläuft", c -> {
             Setting lvl = c.choice("stufe", "Schwierigkeit", 0, "Leicht", "Mittel", "Schwer");

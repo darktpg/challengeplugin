@@ -38,6 +38,8 @@ export type Alles = {
   erweiterungen: Erweiterung[]
   timer: TimerFarben
   version: string
+  /** Rechte dieser Anmeldung, z. B. "manage.timer". */
+  rechte: string[]
 }
 export type Eintrag = { name: string; bild: string }
 export type Stand = {
@@ -48,13 +50,21 @@ export type Stand = {
   gesamt: number
   punkte: number
   joker: number
+  /** Das vorgegebene Ziel; bei freier Wahl null. */
   aktuell: Eintrag | null
   fest: boolean
   zuletzt: Eintrag[]
-  naechste: Eintrag[]
+  /** Noch offen, ohne das vorgegebene Ziel. */
+  offen: Eintrag[]
+  /** Alles auf einmal für Raster; leer bei sehr langen Listen. */
+  alle: (Eintrag & { ok: boolean })[]
 }
 export type Spieler = { id: string; name: string; leben: number; max: number; hunger: number; team: string; einheit: string; zuschauer: boolean }
+export type Art = "START" | "GESCHAFFT" | "JOKER" | "TOD" | "SIEG" | "VERLOREN"
+export type Ereignis = { id: number; kind: Art; name: string; image: string; who: string; unit: string }
 export type Live = {
+  ereignisse: Ereignis[]
+  tode: { id: string; name: string; zahl: number }[]
   timer: { sekunden: number; text: string; laeuft: boolean; aktiv: boolean; runter: boolean; gesamt: number }
   ziel: { id: string; name: string; bild: string; stand: Stand[] }
   aktiv: { id: string; name: string; bild: string }[]

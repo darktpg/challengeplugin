@@ -34,7 +34,15 @@ commands:
     description: Speichert und zeigt Positionen
     aliases: [pos]
     usage: /position [Name]
-permissions:
-  challenges.admin:
-    description: Challenges, Ziele, Timer und Einstellungen ändern
-    default: op
+  rolle:
+    description: Zeigt deine geheime Rolle
+    aliases: [role]
+    usage: /rolle
+  sabotage:
+    description: Sabotage-Menü für Saboteure
+    usage: /sabotage
+  abstimmen:
+    description: Stimmt gegen einen Verdächtigen
+    aliases: [vote]
+    usage: /abstimmen <Spieler>
+# Die Rechte meldet das Plugin beim Start selbst an, siehe RECHTE.md.

@@ -24,10 +24,12 @@ final class Api {
     private volatile Map<String, Object> live = Map.of();
     private volatile Map<String, String> overlays = Map.of();
     private volatile long lastUse;
+    private final de.challengeplugin.api.Packages packages;
 
     Api(ChallengePlugin plugin, WebServer web) {
         this.plugin = plugin;
         this.web = web;
+        this.packages = new de.challengeplugin.api.Packages(plugin);
         loadOverlays();
     }
 
@@ -64,13 +66,16 @@ final class Api {
             x.put("aktuell", entry(v.current()));
             x.put("fest", v.fixed());
             x.put("zuletzt", v.recent().stream().map(this::entry).toList());
-            x.put("naechste", v.next().stream().map(this::entry).toList());
+            x.put("offen", v.open().stream().map(this::entry).toList());
+            x.put("alle", v.all().stream().map(e -> Map.of("name", web.assets.text(e.name()), "bild", e.image(), "ok", !e.who().isEmpty())).toList());
             units.add(x);
         }
         units.sort(Comparator.comparingInt((Map<String, Object> x) -> (int) x.get("punkte")).reversed());
         m.put("ziel", Map.of("id", g.id, "name", g.name(), "bild", "item/" + g.icon.name(), "stand", units));
         m.put("aktiv", plugin.challenges.all().stream().filter(c -> c.enabled() && !(c instanceof Goal) && !c.category.isRule())
                 .map(c -> Map.of("id", c.id, "name", c.name(), "bild", "item/" + c.icon.name())).toList());
+        m.put("ereignisse", plugin.stats.recent());
+        m.put("tode", plugin.stats.deaths().entrySet().stream().map(e -> Map.of("id", e.getKey().toString(), "name", plugin.stats.name(e.getKey()), "zahl", e.getValue())).toList());
         Map<String, String> assigned = new HashMap<>();
         ConfigurationSection ts = plugin.store.state.getConfigurationSection("teams");
         if (ts != null) for (String id : ts.getKeys(false)) assigned.put(id, ts.getString(id));
@@ -99,12 +104,28 @@ final class Api {
     Object overlay(String key) {
         String s = overlays.get(key);
         if (s == null) throw new HttpError(404, "Diese Quelle gibt es nicht");
-        return Map.of("design", JsonParser.parseString(s), "live", live());
+        return Map.of("design", JsonParser.parseString(s), "live", live(), "sprache", Lang.current());
     }
 
     // ---- Lesen ----
 
-    Object get(String route) {
+    static void need(Auth.Session me, String right) {
+        // Ein übergeordnetes Recht schließt die darunter ein: "manage.rules" gilt auch für "manage.rules.anzeigen".
+        for (String x = right; x.contains("."); x = x.substring(0, x.lastIndexOf('.'))) if (me.rights().contains(x)) return;
+        throw new HttpError(403, Lang.t("Dafür fehlt dir das Recht {0}", "challenges." + right));
+    }
+
+    Object get(String route, Auth.Session me) throws IOException {
+        if (route.equals("alles")) {
+            @SuppressWarnings("unchecked") Map<String, Object> all = (Map<String, Object>) web.sync(this::everything);
+            all.put("rechte", me.rights());
+            return all;
+        }
+        if (route.startsWith("runden/")) {
+            String s = plugin.stats.round(route.substring(7));
+            if (s == null) throw new HttpError(404, "Diese Runde gibt es nicht");
+            return s;
+        }
         if (route.startsWith("optionen/")) return web.sync(() -> {
                 Challenge c = plugin.challenges.get(route.substring(9));
                 if (c == null || c.options == null) throw new HttpError(404, "Hier gibt es nichts auszuwählen");
@@ -112,7 +133,15 @@ final class Api {
             });
         return switch (route) {
             case "live" -> live();
-            case "alles" -> web.sync(this::everything);
+            case "runden" -> plugin.stats.rounds();
+            case "runde" -> web.sync(() -> plugin.stats.current(plugin.timer.started() ? "laeuft" : "pausiert", ""));
+            case "vorlagen" -> web.sync(() -> plugin.presets.all().stream().map(p -> Map.of("id", p.id(), "name", p.name(), "code", p.code(), "fest", p.builtin())).toList());
+            case "pakete" -> {
+                List<de.challengeplugin.api.Packages.Entry> list;
+                try { list = packages.list(); } catch (IOException e) { throw new HttpError(502, Lang.t("Laden fehlgeschlagen: {0}", e.getMessage())); }
+                Map<String, String> installed = web.sync(() -> { Map<String, String> m = new HashMap<>(); plugin.extensions.all().forEach(e -> m.put(e.id(), e.version())); return m; });
+                yield list.stream().map(p -> Map.of("id", p.id(), "name", p.name(), "text", p.text(), "autor", p.author(), "version", p.version(), "datei", p.file(), "seite", p.page(), "installiert", installed.getOrDefault(p.id(), ""))).toList();
+            }
             case "quellen" -> {
                 List<Map<String, Object>> l = new ArrayList<>();
                 overlays.forEach((k, v) -> l.add(Map.of("schluessel", k, "design", JsonParser.parseString(v), "url", web.base() + "/obs/" + k)));
@@ -227,9 +256,39 @@ final class Api {
         return c;
     }
 
-    Object post(String route, JsonObject b) {
-        if (route.equals("quelle")) return saveOverlay(b);
-        Object r = web.sync(() -> write(route, b));
+    /** Welches Recht eine Änderung braucht. */
+    private String right(String route, JsonObject b) {
+        return switch (route) {
+            case "challenge", "einstellung", "ohne", "standard" -> Perm.of(find(b));
+            case "alleaus", "zufall" -> "manage.challenges";
+            case "ausloesen" -> "manage.trigger";
+            case "skip" -> "manage.skip";
+            case "timer" -> str(b, "aktion").equals("reset") ? "manage.round" : "manage.timer";
+            case "team", "teams" -> "manage.teams";
+            case "item", "itemsfrei", "schaden" -> "manage.items";
+            case "welt" -> "manage.worlds";
+            case "weltreset" -> "manage.worldreset";
+            case "eigene", "eigeneweg" -> "manage.custom";
+            case "sprache", "timerfarben", "neuladen" -> "manage.config";
+            case "erweiterungweg" -> "manage.extensions";
+            case "quelleweg" -> "manage.overlays";
+            case "vorlagespeichern", "vorlageladen", "vorlageweg" -> "manage.presets";
+            case "link" -> null;
+            default -> throw new HttpError(404, "Nicht gefunden");
+        };
+    }
+
+    Object post(String route, JsonObject b, Auth.Session me) {
+        if (route.equals("quelle")) {
+            need(me, "manage.overlays");
+            return saveOverlay(b);
+        }
+        Object r = web.sync(() -> {
+            String right = right(route, b);
+            if (right == null) return Map.of("url", web.loginLink(me));
+            need(me, right);
+            return write(route, b);
+        });
         lastUse = 0;
         return r;
     }
@@ -327,7 +386,16 @@ final class Api {
                 plugin.store.custom.set("overlays." + key(str(b, "schluessel")), null);
                 loadOverlays();
             }
-            case "link" -> { return Map.of("url", web.loginLink()); }
+            case "vorlagespeichern" -> {
+                Presets.Preset p = plugin.presets.save(str(b, "name"), b.has("code") && !b.get("code").getAsString().isBlank() ? str(b, "code") : plugin.presets.capture());
+                return Map.of("id", p.id(), "code", p.code());
+            }
+            case "vorlageladen" -> {
+                Presets.Preset p = b.has("code") ? new Presets.Preset("", Lang.t("Geteilte Vorlage"), str(b, "code"), false) : plugin.presets.find(str(b, "id"));
+                if (p == null) throw new HttpError(404, Lang.t("Diese Vorlage gibt es nicht"));
+                plugin.presets.load(p);
+            }
+            case "vorlageweg" -> plugin.presets.delete(str(b, "id"));
             default -> throw new HttpError(404, "Nicht gefunden");
         }
         return Map.of("ok", true);
@@ -370,6 +438,20 @@ final class Api {
     private Path extensionFile(String name) {
         if (!name.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,60}\\.(jar|yml)")) throw new HttpError(400, "Der Dateiname darf nur Buchstaben, Zahlen, Punkt, _ und - enthalten und muss auf .jar oder .yml enden");
         return plugin.getDataFolder().toPath().resolve("erweiterungen").resolve(name);
+    }
+
+    /** Läuft im Web-Thread, damit der Download den Server nicht anhält. */
+    Object installPackage(String id) throws IOException {
+        de.challengeplugin.api.Packages.Entry e;
+        byte[] data;
+        try {
+            e = packages.find(id);
+            if (e == null) throw new HttpError(404, Lang.t("Dieses Paket steht nicht in der Liste"));
+            data = packages.download(e);
+        } catch (IOException x) {
+            throw new HttpError(502, Lang.t("Laden fehlgeschlagen: {0}", x.getMessage()));
+        }
+        return uploadExtension(e.file(), data);
     }
 
     Object uploadExtension(String name, byte[] data) throws IOException {

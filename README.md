@@ -4,7 +4,7 @@
 [![Download](https://img.shields.io/github/v/release/darktpg/challengeplugin?label=Download)](https://github.com/darktpg/challengeplugin/releases/latest)
 ![Paper](https://img.shields.io/badge/Paper-1.20%20bis%2026.3-blue)
 
-Minecraft-Challenges für Paper: über 250 Challenges, 73 Ziele, Force Battles, Randomizer und ein Timer. Alles lässt sich im Spiel mit `/challenges` oder im Browser einstellen und live umschalten. Dazu gibt es einen Designer für OBS-Quellen.
+Minecraft-Challenges für Paper: über 250 Challenges, 80 Ziele, Force Battles, Randomizer und ein Timer. Alles lässt sich im Spiel mit `/challenges` oder im Browser einstellen und live umschalten. Dazu gibt es einen Designer für OBS-Quellen.
 
 ![Dashboard mit Timer, Ziel und aktiven Challenges](docs/dashboard.png)
 
@@ -33,10 +33,12 @@ Ein paar Challenges brauchen Funktionen, die ältere Minecraft-Versionen nicht h
 | `/backpack` | Rucksack, wenn die Regel an ist |
 | `/teams` | Team wählen |
 | `/position [Name]` | Position speichern oder anzeigen |
+| `/rolle`, `/sabotage`, `/abstimmen Name` | Geheime Rollen: Rolle ansehen, stören, Verdächtige herauswählen |
+| `/challenges vorlage speichern`, `laden`, `code`, `loeschen` | Vorlagen verwalten |
 
 Weitere Unterbefehle von `/challenges`: `an`, `aus`, `setze`, `trigger`, `ziel`, `zufall`, `alleaus`, `welt`, `sprache`, `reload`, `liste`, `bausteine`, `erweiterungen`, `reset`.
 
-Ändern darf nur, wer das Recht `challenges.admin` hat (Standard: Operatoren).
+Operatoren dürfen alles, alle anderen dürfen mitspielen und sich die Übersicht ansehen. Einzelne Rechte und fertige Rollen für Moderatoren und Streamer stehen in [RECHTE.md](RECHTE.md).
 
 ## Ziele
 
@@ -46,8 +48,8 @@ Es ist immer genau ein Ziel aktiv. Es bestimmt, wann die Runde endet und wer gew
 - **Punkte sammeln:** meiste Items, Blöcke, Erze, Smaragde, XP, Todesarten und mehr
 - **Schnellste Zeit:** Elytra, Kuchen, Raid, Beacon, alle Wollfarben und mehr
 - **Alles sammeln:** alle Items, Biome, Advancements, Todesarten, Schallplatten
-- **Force Battles:** zufällige Aufgaben auf Zeit mit Jokern, einzeln oder in Teams, dazu Bingo
-- **Sonstige:** Last Man Standing, Überleben
+- **Force Battles:** zufällige Aufgaben auf Zeit mit Jokern, einzeln oder in Teams, dazu Bingo und ein K.-o.-Battle
+- **Sonstige:** Last Man Standing, Überleben, Manhunt
 
 In den Einstellungen eines Ziels lassen sich einzelne Mobs, Items oder Biome abwählen, die nicht zählen sollen.
 
@@ -64,6 +66,12 @@ Die Verbindung ist unverschlüsselt. Gib den Port deshalb nicht direkt ins Inter
 
 ![Dashboard auf dem Handy](docs/handy.png)
 
+### Auswertung und Vorlagen
+
+Unter „Auswertung" stehen Spielzeit, Tode, Schaden und der Verlauf jeder Runde, auf Wunsch im Vollbild fürs Video. Die letzten 50 Runden bleiben gespeichert.
+
+Eine „Vorlage" merkt sich Ziel, Challenges, Regeln und alle Einstellungen. Du lädst sie mit einem Klick oder schickst Freunden den Code.
+
 ### OBS-Quellen
 
 ![Designer für OBS-Quellen](docs/obs-designer.png)
@@ -72,6 +80,10 @@ Die Verbindung ist unverschlüsselt. Gib den Port deshalb nicht direkt ins Inter
 2. Die Adresse kopieren und in OBS als Browser-Quelle einfügen.
 3. Breite und Höhe wie angegeben eintragen.
 
+Zur Auswahl stehen unter anderem Bild und Name des Ziels, Fortschritt, Rangliste, Todeszähler, ein Raster mit allen Einträgen und Einblendungen mit Ton. Bei freier Wahl gibt es kein nächstes Ziel; die Quelle zeigt dann das zuletzt Geschaffte, die offenen Einträge im Wechsel oder nichts.
+
+![Raster mit allen Tieren](docs/raster.png)
+
 Jede Quelle hat eine eigene Adresse und kann das Spiel aus der Sicht eines bestimmten Spielers oder Teams zeigen. Mehrere Streamer nutzen so unterschiedliche Anzeigen gleichzeitig.
 
 Item-Icons, Mob-Porträts und deutsche Item-Namen lädt das Plugin beim ersten Gebrauch aus dem Internet und speichert sie in `plugins/ChallengePlugin/bilder`. Eigene Bilder wie `bilder/mob/ZOMBIE.png` haben Vorrang. Mit `bilder-laden: false` bleibt das Plugin offline.
@@ -79,6 +91,7 @@ Item-Icons, Mob-Porträts und deutsche Item-Namen lädt das Plugin beim ersten G
 ## Eigene Challenges und Erweiterungen
 
 - **Baukasten:** im Menü oder Browser einen Auslöser und eine Aktion wählen, zum Beispiel „Springen → Zufälliger Effekt".
+- **Durchstöbern:** fertige Pakete im Browser unter „Erweiterungen" mit einem Klick installieren.
 - **Dateien:** `.yml` oder `.jar` in `plugins/ChallengePlugin/erweiterungen` legen oder im Browser hochladen. Wie sie aufgebaut sind, steht in [ERWEITERUNGEN.md](ERWEITERUNGEN.md).
 
 ## Sprachen

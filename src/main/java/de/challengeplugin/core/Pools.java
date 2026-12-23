@@ -81,6 +81,16 @@ public final class Pools {
         return items(level).stream().filter(m -> m.isBlock() && m.isOccluding()).toList();
     }
 
+    /** Items, für die es ein Rezept an der Werkbank gibt. */
+    public static List<Material> craftable(int level) {
+        List<Material> all = cached("craftable", () -> {
+            Set<Material> s = new LinkedHashSet<>();
+            Bukkit.recipeIterator().forEachRemaining(r -> { if (r instanceof org.bukkit.inventory.ShapedRecipe || r instanceof org.bukkit.inventory.ShapelessRecipe) s.add(r.getResult().getType()); });
+            return List.copyOf(s);
+        });
+        return items(level).stream().filter(all::contains).toList();
+    }
+
     public static List<Material> foods() { return cached("foods", () -> all().stream().filter(Material::isEdible).toList()); }
 
     /** Einheitlicher Name wie "SNOW_GOLEM"; Bukkits Enum hieß vor 1.20.5 teils anders (SNOWMAN). */

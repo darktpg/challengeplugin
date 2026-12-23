@@ -1,0 +1,43 @@
+api: 1
+id: gluecksritter
+name: Glücksritter
+version: "1.0"
+autor: darktpg
+
+challenges:
+  goldader:
+    name: Goldader
+    icon: GOLD_NUGGET
+    beschreibung: Selten schenkt dir ein abgebauter Block einen zufälligen Stack
+    kategorie: SONSTIGE
+    ausloeser: abbauen
+    chance: 1
+    aktionen:
+      - {typ: stack, wert: 1}
+  russisches_buffet:
+    name: Russisches Buffet
+    icon: SUSPICIOUS_STEW
+    beschreibung: Essen heilt dich ganz oder vergiftet dich
+    kategorie: EFFEKTE
+    ausloeser: essen
+    aktionen:
+      - {typ: heilen, wert: 20, chance: 50}
+      - {typ: gift, wert: 8, chance: 50}
+  handelsrisiko:
+    name: Handelsrisiko
+    icon: EMERALD
+    beschreibung: Jeder Handel kann dich reich machen oder teleportieren
+    kategorie: SONSTIGE
+    ausloeser: handeln
+    aktionen:
+      - {typ: item, wert: 3, chance: 40}
+      - {typ: teleport, wert: 400, chance: 25}
+
+sprachen:
+  en:
+    - {de: Goldader, text: Gold vein}
+    - {de: Selten schenkt dir ein abgebauter Block einen zufälligen Stack, text: On rare occasions a mined block gives you a random stack}
+    - {de: Russisches Buffet, text: Russian buffet}
+    - {de: Essen heilt dich ganz oder vergiftet dich, text: Food heals you completely or poisons you}
+    - {de: Handelsrisiko, text: Trading risk}
+    - {de: Jeder Handel kann dich reich machen oder teleportieren, text: Every trade can make you rich or teleport you}

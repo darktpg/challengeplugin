@@ -134,17 +134,37 @@
   background: repeating-conic-gradient(#27272a 0 25%, #3f3f46 0 50%) 0 0 / 20px 20px;
 }
 
-@keyframes obs-wechsel {
-  from {
-    opacity: 0;
-    transform: translateY(12%) scale(0.9);
-  }
+@keyframes obs-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  60% { transform: scale(1.08); }
 }
-.obs-wechsel {
-  animation: obs-wechsel 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+@keyframes obs-einblenden {
+  from { opacity: 0; }
 }
+@keyframes obs-rutschen {
+  from { opacity: 0; transform: translateY(60%); }
+}
+@keyframes obs-seite {
+  from { opacity: 0; transform: translateX(-40%); }
+}
+@keyframes obs-drehen {
+  from { opacity: 0; transform: perspective(600px) rotateY(90deg); }
+}
+@keyframes obs-wackeln {
+  0%, 100% { transform: none; }
+  20%, 60% { transform: translateX(-4%) rotate(-2deg); }
+  40%, 80% { transform: translateX(4%) rotate(2deg); }
+}
+@keyframes obs-weg {
+  to { opacity: 0; transform: translateY(-20%); }
+}
+.obs-pop { animation: obs-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.obs-einblenden { animation: obs-einblenden 0.6s ease-out; }
+.obs-rutschen { animation: obs-rutschen 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.obs-seite { animation: obs-seite 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.obs-drehen { animation: obs-drehen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.obs-wackeln { animation: obs-wackeln 0.5s ease-in-out; }
+.obs-weg { animation: obs-weg 0.4s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .obs-wechsel {
-    animation: none;
-  }
+  [class^="obs-"] { animation-duration: 0.01s; }
 }

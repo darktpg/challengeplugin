@@ -45,6 +45,28 @@ sprachen:                 # optional
 
 **Auslöser und Aktionen:** `/challenges bausteine` listet alle verfügbaren Namen auf.
 
+## Paket veröffentlichen
+
+Das Dashboard zeigt unter „Durchstöbern" alle Pakete aus [pakete/index.json](pakete/index.json). So kommt deins dazu:
+
+1. Forke das Repo.
+2. **YAML-Paket:** Lege die Datei in `pakete/` und eine kurze Beschreibung unter deiner `id` in `pakete/texte.json` ab.
+   **Java-Paket:** Veröffentliche die Jar in deinem eigenen Repo und trage sie in `pakete/extern.json` ein:
+   ```json
+   [
+     {
+       "api": 1, "id": "meinpaket", "name": "Mein Paket", "beschreibung": "Was es macht, in ein bis zwei Sätzen",
+       "autor": "Dein Name", "version": "1.0", "datei": "meinpaket.jar",
+       "url": "https://github.com/du/repo/releases/download/v1.0/meinpaket.jar",
+       "sha256": "Prüfsumme der Datei", "seite": "https://github.com/du/repo"
+     }
+   ]
+   ```
+3. Führe `python pakete/index.py` aus. Das Skript erneuert die Liste samt Prüfsummen.
+4. Stelle einen Pull Request.
+
+Das Plugin installiert nur Dateien, deren Prüfsumme zur Liste passt. Jede neue Version braucht deshalb einen neuen Eintrag.
+
 ## Java
 
 Die Jar enthält im Hauptverzeichnis eine `erweiterung.yml`:

@@ -18,7 +18,7 @@ type Filter = "alles" | "fertig" | "offen"
 
 /** Das aktive Ziel mit Stand und Modus, immer oben auf der Seite. */
 function AktivesZiel({ zeige }: { zeige: () => void }) {
-  const { alles, live, tu } = useDaten()
+  const { alles, live, tu, darf } = useDaten()
   const { ziel } = live
   const c = alles.ziele.flatMap((g) => g.ziele).find((z) => z.id === ziel.id)
   const modus = c?.optionen ? c.einstellungen.find((s) => s.key === "reihenfolge") : undefined
@@ -41,7 +41,7 @@ function AktivesZiel({ zeige }: { zeige: () => void }) {
               <span className="font-medium" style={{ color: s.farbe ?? undefined }}>
                 {s.name}
               </span>
-              {s.aktuell && s.fest && <span className="text-muted-foreground"> · {t("jetzt: {0}", s.aktuell.name)}</span>}
+              {s.aktuell && <span className="text-muted-foreground"> · {t("jetzt: {0}", s.aktuell.name)}</span>}
             </span>
             <span className="shrink-0 tabular-nums">{s.gesamt ? `${s.fertig} / ${s.gesamt}` : t("{0} Punkte", s.punkte)}</span>
           </div>
@@ -49,7 +49,7 @@ function AktivesZiel({ zeige }: { zeige: () => void }) {
         </div>
       ))}
       {modus && (
-        <fieldset className="grid gap-2 border-t pt-4 sm:grid-cols-2">
+        <fieldset disabled={!darf("manage.goal")} className="grid gap-2 border-t pt-4 sm:grid-cols-2">
           <legend className="sr-only">{t("Modus")}</legend>
           {[
             { wert: 0, icon: ShuffleIcon, name: t("Freie Wahl"), text: t("Ihr entscheidet selbst, was als Nächstes dran ist.") },

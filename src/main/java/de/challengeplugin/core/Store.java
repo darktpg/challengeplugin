@@ -101,6 +101,9 @@ public final class Store {
         });
     }
 
+    /** Führt Dateiarbeit auf dem Speicher-Thread aus; beim Beenden wird sie noch erledigt. */
+    public void async(Runnable r) { io.execute(r); }
+
     public void close() {
         flush();
         io.shutdown();

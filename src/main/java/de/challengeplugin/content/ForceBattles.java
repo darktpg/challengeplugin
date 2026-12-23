@@ -34,8 +34,10 @@ public final class ForceBattles {
         battle(m, "battle_hoehe", "Force Höhen Battle", Material.FEATHER, "Erreiche genau die vorgeschlagene Höhe", 0, Type.HOEHE);
         battle(m, "battle_koordinaten", "Force Koordinaten Battle", Material.COMPASS, "Laufe zu den vorgeschlagenen Koordinaten", 0, Type.KOORDINATEN);
         battle(m, "battle_essen", "Force Food Battle", Material.COOKED_BEEF, "Iss das vorgeschlagene Essen", 0, Type.ESSEN);
+        battle(m, "battle_craften", "Force Crafting Battle", Material.CRAFTING_TABLE, "Crafte das vorgeschlagene Item", 0, Type.CRAFTEN);
+        battle(m, "battle_struktur", "Force Struktur Battle", Material.BELL, "Finde das vorgeschlagene Bauwerk, zum Beispiel ein Dorf oder Schiffswrack", 0, Type.STRUKTUR);
         battle(m, "battle_schaden", "Force Damage Battle", Material.REDSTONE, "Erleide die vorgeschlagene Menge Schaden auf einmal", 0, Type.SCHADEN);
-        battle(m, "battle_extrem", "Extreme Force Battle", Material.NETHER_STAR, "Alles gemischt: Items, Blöcke, Mobs, Biome, Advancements, Höhen, Koordinaten, Essen und Schaden", 1, Type.values());
+        battle(m, "battle_extrem", "Extreme Force Battle", Material.NETHER_STAR, "Alles gemischt: Items, Blöcke, Mobs, Biome, Advancements, Höhen, Koordinaten, Essen, Crafting, Strukturen und Schaden", 1, Type.values());
         bingo(m);
     }
 
@@ -98,6 +100,7 @@ public final class ForceBattles {
                 g.state().set(b + ".jetzt", null);
                 if (!joker) g.state().set(b + ".punkte", g.state().getInt(b + ".punkte") + 1);
                 Component who = pl().teams.name(pl().teams.unit(p));
+                pl().stats.event(joker ? RoundStats.Kind.JOKER : RoundStats.Kind.GESCHAFFT, t.name(), t.entry().image(), who, pl().teams.unit(p));
                 Util.say(joker ? Util.mm("{0} <gray>überspringt <yellow>{1}", who, t.name())
                         : Util.mm("<green>✔ {0}<gray>: <white>{1} <gray>· <gold>{2} Punkte", who, t.name(), g.state().getInt(b + ".punkte")));
                 for (Player x : pl().teams.members(pl().teams.unit(p))) Util.sound(x, joker ? Sound.ITEM_CHORUS_FRUIT_TELEPORT : Sound.ENTITY_PLAYER_LEVELUP, 1.3f);
@@ -193,7 +196,7 @@ public final class ForceBattles {
             List<String> done = g.state().getStringList("u." + u + ".fertig");
             int points = g.state().getInt("u." + u + ".punkte");
             return new Goal.View(points, 0, points, jokers.get() - g.state().getInt("u." + u + ".joker"), cur == null ? null : Target.parse(cur).entry(), true,
-                    Goals.last(done, 8).stream().map(s -> Target.parse(s.substring(2)).entry()).toList(), List.of());
+                    Goals.last(done, 24).stream().map(s -> Target.parse(s.substring(2)).entry()).toList(), List.of(), List.of());
         };
         g.entries = () -> {
             List<Entry> l = new ArrayList<>();
@@ -246,6 +249,7 @@ public final class ForceBattles {
                 if (lock.on() && done.units().stream().anyMatch(o -> done.of(o).contains(k))) continue;
                 done.add(u, k);
                 int n = lines(c, done.of(u));
+                pl().stats.event(RoundStats.Kind.GESCHAFFT, Component.translatable(i.getType()), "item/" + k, pl().teams.name(u), u);
                 Util.say("<green>✔ {0}<gray>: <white>{1} <gray>({2}/25, {3} Reihen)", pl().teams.name(u), Component.translatable(i.getType()), done.of(u).size(), n);
                 Util.sound(p, Sound.ENTITY_PLAYER_LEVELUP, 1.3f);
                 if (n >= rows.get() || lock.on() && done.of(u).size() >= 13) {
@@ -267,8 +271,8 @@ public final class ForceBattles {
         g.view = u -> {
             List<String> c = card.get();
             Set<String> d = done.of(u);
-            List<String> open = c.stream().filter(k -> !d.contains(k)).limit(9).toList();
-            return new Goal.View(d.size(), 25, lines(c, d), -1, open.isEmpty() ? null : cell.apply(open.get(0)), false, Goals.last(d, 8).stream().map(cell).toList(), open.stream().skip(1).map(cell).toList());
+            return new Goal.View(d.size(), 25, lines(c, d), -1, null, false, Goals.last(d, 24).stream().map(cell).toList(), c.stream().filter(k -> !d.contains(k)).map(cell).toList(),
+                    c.stream().map(k -> cell.apply(k).with(d.contains(k) ? List.of(Component.empty()) : List.of(), false)).toList());
         };
         g.entries = () -> card.get().stream().map(k -> new Entry(Material.valueOf(k), Component.translatable(Material.valueOf(k)),
                 done.units().stream().filter(u -> done.of(u).contains(k)).map(pl().teams::name).toList(), false)).toList();

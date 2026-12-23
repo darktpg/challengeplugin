@@ -138,8 +138,10 @@ final class Assets {
     /** Speichert ein hochgeladenes Bild; der Typ wird am Inhalt erkannt, nicht am Namen. */
     String upload(byte[] b, String id) throws IOException {
         String ext = b.length > 12 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G' ? "png" : b.length > 12 && (b[0] & 0xff) == 0xff && (b[1] & 0xff) == 0xd8 ? "jpg"
+                : b.length > 12 && (b[0] == 'I' && b[1] == 'D' && b[2] == '3' || (b[0] & 0xff) == 0xff && (b[1] & 0xe0) == 0xe0) ? "mp3"
+                : b.length > 12 && b[0] == 'O' && b[1] == 'g' && b[2] == 'g' ? "ogg" : b.length > 12 && b[0] == 'R' && b[1] == 'I' && b[8] == 'W' && b[9] == 'A' ? "wav"
                 : b.length > 12 && b[0] == 'G' && b[1] == 'I' && b[2] == 'F' ? "gif" : b.length > 12 && b[0] == 'R' && b[1] == 'I' && b[8] == 'W' && b[9] == 'E' ? "webp" : null;
-        if (ext == null) throw new IllegalArgumentException("Nur PNG, JPG, GIF und WebP sind erlaubt");
+        if (ext == null) throw new IllegalArgumentException("Erlaubt sind PNG, JPG, GIF und WebP sowie MP3, OGG und WAV");
         write(dir.resolve("eigene").resolve(id + "." + ext), b);
         return "eigene/" + id + "." + ext;
     }

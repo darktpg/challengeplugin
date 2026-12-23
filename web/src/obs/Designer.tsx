@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CopyIcon, CopyPlusIcon, ImageUpIcon, MoveDownIcon, MoveUpIcon, PlusIcon, Redo2Icon, SaveIcon, Trash2Icon, Undo2Icon } from "lucide-react"
+import { ArrowLeftIcon, CopyIcon, CopyPlusIcon, ImageUpIcon, MoveDownIcon, MoveUpIcon, PlusIcon, Redo2Icon, SaveIcon, Trash2Icon, Undo2Icon, Volume2Icon } from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { toast } from "sonner"
 
@@ -9,14 +9,15 @@ import { Input } from "@/components/ui/input"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { ladeHoch, sende } from "@/lib/api"
+import { ladeHoch, sende, type Art } from "@/lib/api"
 import { melde, useDaten } from "@/lib/daten"
 import { t } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
-import { kopiere } from "@/seiten/Quellen"
+import { kopiere } from "@/lib/kopiere"
 import { ElementAnsicht } from "./Ansicht"
 import { Griff } from "./Griff"
-import { BEISPIEL, SCHRIFTNAMEN, TYPEN, VARIABLEN, element, fuelle, neueId, standFuer, type Design, type Element, type Typ } from "./modell"
+import { ANIMATIONEN, ARTEN, BEISPIEL, FREI, SCHRIFTNAMEN, TOENE, TYPEN, VARIABLEN, element, fokusFuer, fuelle, neueId, standFuer, type Design, type Element, type Frei, type Typ } from "./modell"
+import { spiele } from "./toene"
 
 function Zeile({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -71,6 +72,7 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
   const [verlassen, setVerlassen] = useState(false)
   const flaeche = useRef<HTMLDivElement>(null)
   const datei = useRef<HTMLInputElement>(null)
+  const ton = useRef<HTMLInputElement>(null)
   const letzte = useRef(0)
   const [mass, setMass] = useState({ w: 800, h: 450 })
   const live = beispiel ? BEISPIEL : echt
@@ -180,16 +182,16 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
     ;[l[i], l[i + r]] = [l[i + r], l[i]]
     setze({ ...design, elemente: l })
   }
-  const bildHoch = async (d?: File) => {
+  const bildHoch = async (d: File | undefined, feld: "bild" | "tonDatei") => {
     if (!d || !e) return
     try {
       const r = await ladeHoch<{ bild: string }>("bild", d)
-      aendere(e.id, { bild: r.bild })
+      aendere(e.id, { [feld]: r.bild })
     } catch (x) {
       melde(x)
     }
   }
-  const titel = (x: Element) => (x.typ === "text" ? fuelle(x.text, live, standFuer(live, design.sicht)) || t("Fläche") : t(TYPEN[x.typ]))
+  const titel = (x: Element) => (x.typ === "text" ? fuelle(x.text, live, standFuer(live, design.sicht), fokusFuer(standFuer(live, design.sicht), design.frei, 0, live), design.sicht) || (x.text ? x.text : t("Fläche")) : t(TYPEN[x.typ]))
   const sichten = [
     { value: "", label: t("Automatisch (gemeinsam oder Führender)") },
     ...echt.spieler.map((p) => ({ value: p.id, label: p.name })),
@@ -197,8 +199,8 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
   ]
   // Ein gerade nicht verbundener Spieler bleibt als Auswahl erhalten.
   if (design.sicht && !sichten.some((s) => s.value === design.sicht)) sichten.push({ value: design.sicht, label: t("Gespeicherter Spieler (offline)") })
-  const schrift = e && !["ziel", "bild", "balken"].includes(e.typ)
-  const liste = e && ["zuletzt", "naechste", "rangliste", "challenges", "spieler"].includes(e.typ)
+  const schrift = e && !["ziel", "bild", "balken", "raster"].includes(e.typ)
+  const liste = e && ["zuletzt", "naechste", "rangliste", "challenges", "spieler", "tode"].includes(e.typ)
 
   return (
     <div className="-m-4 -mb-28 flex flex-col md:-m-6 md:-mb-10 lg:h-[calc(100svh-3.25rem)]">
@@ -230,7 +232,7 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
             <div className="outline outline-white/40" style={{ position: "relative", width: design.breite, height: design.hoehe, transform: `scale(${k})`, transformOrigin: "0 0", outlineWidth: 1 / k }} onPointerDown={(x) => x.target === x.currentTarget && setWahl(null)}>
               {design.elemente.map((x) => (
                 <Griff key={x.id} rahmen={x} skala={k} gewaehlt={wahl === x.id} waehle={() => setWahl(x.id)} fertig={({ x: nx, y, w, h }) => aendere(x.id, { x: nx, y, w, h })}>
-                  <ElementAnsicht e={x} live={live} sicht={beispiel ? "" : design.sicht} vorschau />
+                  <ElementAnsicht e={x} live={live} sicht={beispiel ? "" : design.sicht} frei={design.frei} vorschau />
                 </Griff>
               ))}
             </div>
@@ -274,6 +276,38 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
                   <ImageUpIcon /> {e.bild ? t("Anderes Bild wählen") : t("Bild hochladen")}
                 </Button>
               )}
+              {e.typ === "einblendung" && (
+                <>
+                  <p className="text-sm text-muted-foreground">{t("Erscheint bei:")}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(ARTEN) as Art[]).map((a) => {
+                      const an = e.ereignisse.includes(a)
+                      return (
+                        <button key={a} type="button" aria-pressed={an} className={cn("min-h-9 rounded-md border px-2.5 text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50", an ? "border-primary bg-primary/15 font-medium" : "text-muted-foreground")} onClick={() => aendere(e.id, { ereignisse: an ? e.ereignisse.filter((x) => x !== a) : [...e.ereignisse, a] })}>
+                          {t(ARTEN[a])}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  <Zeile name={t("Ton")}>
+                    <Auswahl label={t("Ton")} wert={e.ton} optionen={Object.entries(TOENE).map(([value, label]) => ({ value, label: t(label) }))} onWert={(x) => aendere(e.id, { ton: x })} />
+                  </Zeile>
+                  {e.ton === "eigener" && (
+                    <Button variant="outline" className="h-10" onClick={() => ton.current?.click()}>
+                      <Volume2Icon /> {e.tonDatei ? t("Andere Datei wählen") : t("MP3, OGG oder WAV hochladen")}
+                    </Button>
+                  )}
+                  {e.ton !== "aus" && (
+                    <>
+                      <Regler name={t("Lautstärke")} wert={e.lautstaerke} min={0} max={100} einheit="%" onWert={(n) => aendere(e.id, { lautstaerke: n })} />
+                      <Button variant="outline" className="h-10 md:h-9" onClick={() => spiele(e.ton, e.ereignisse[0] ?? "GESCHAFFT", e.lautstaerke, e.tonDatei)}>
+                        <Volume2Icon /> {t("Anhören")}
+                      </Button>
+                    </>
+                  )}
+                  <Regler name={t("Dauer")} wert={e.dauer} min={1} max={20} einheit=" s" onWert={(n) => aendere(e.id, { dauer: n })} />
+                </>
+              )}
               {schrift && (
                 <>
                   <Zeile name={t("Schrift")}>
@@ -299,7 +333,7 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
                   />
                 </Zeile>
               )}
-              {(e.typ === "balken" || e.typ === "rangliste" || e.typ === "spieler") && <Farbe name={t("Akzent")} wert={e.akzent} onWert={(x) => aendere(e.id, { akzent: x })} />}
+              {["balken", "rangliste", "spieler", "raster", "einblendung", "tode"].includes(e.typ) && <Farbe name={t("Akzent")} wert={e.akzent} onWert={(x) => aendere(e.id, { akzent: x })} />}
               {liste && <Regler name={t("Höchstens")} wert={e.anzahl} min={1} max={20} onWert={(n) => aendere(e.id, { anzahl: n })} />}
               {(e.typ === "zuletzt" || e.typ === "naechste") && (
                 <>
@@ -311,8 +345,13 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
               <Regler name={t("Deckkraft")} wert={e.deckkraft} min={0} max={100} einheit="%" onWert={(n) => aendere(e.id, { deckkraft: n })} />
               <Regler name={t("Rundung")} wert={e.radius} min={0} max={100} onWert={(n) => aendere(e.id, { radius: n })} />
               <Regler name={t("Innenabstand")} wert={e.abstand} min={0} max={60} onWert={(n) => aendere(e.id, { abstand: n })} />
-              {(e.typ === "ziel" || e.typ === "text") && <Schalter name={t("Bei neuem Ziel animieren")} wert={e.animation} onWert={(b) => aendere(e.id, { animation: b })} />}
-              {e.typ !== "bild" && <Schalter name={t("Ausblenden, wenn leer")} wert={e.leerWeg} onWert={(b) => aendere(e.id, { leerWeg: b })} />}
+              {!["bild", "balken", "spieler"].includes(e.typ) && (
+                <Zeile name={t("Animation")}>
+                  <Auswahl label={t("Animation")} wert={e.animation} optionen={Object.entries(ANIMATIONEN).map(([value, label]) => ({ value, label: t(label) }))} onWert={(x) => aendere(e.id, { animation: x })} />
+                </Zeile>
+              )}
+              {e.typ === "tode" && <Schalter name={t("Pro Spieler zeigen")} wert={e.namen} onWert={(b) => aendere(e.id, { namen: b })} />}
+              {!["bild", "einblendung"].includes(e.typ) && <Schalter name={t("Ausblenden, wenn leer")} wert={e.leerWeg} onWert={(b) => aendere(e.id, { leerWeg: b })} />}
               <div className="mt-2 grid grid-cols-4 gap-2 text-xs text-muted-foreground">
                 {(["x", "y", "w", "h"] as const).map((f) => (
                   <label key={f} className="grid gap-1">
@@ -328,6 +367,9 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
               <Zeile name={t("Aus Sicht von")}>
                 <Auswahl label={t("Aus Sicht von")} wert={design.sicht} optionen={sichten} onWert={(sicht) => setze({ ...design, sicht })} />
               </Zeile>
+              <Zeile name={t("Bei freier Wahl")}>
+                <Auswahl label={t("Bei freier Wahl")} wert={design.frei} optionen={(Object.keys(FREI) as Frei[]).map((value) => ({ value, label: t(FREI[value]) }))} onWert={(frei) => setze({ ...design, frei })} />
+              </Zeile>
               <Zeile name={t("Größe")}>
                 <span className="flex items-center gap-2">
                   <Zahl label={t("Breite")} className="w-full" wert={design.breite} min={50} max={7680} onWert={(breite) => setze({ ...design, breite })} />
@@ -335,7 +377,7 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
                   <Zahl label={t("Höhe")} className="w-full" wert={design.hoehe} min={20} max={4320} onWert={(hoehe) => setze({ ...design, hoehe })} />
                 </span>
               </Zeile>
-              <p className="text-xs leading-relaxed text-muted-foreground">{t("Trage diese Größe auch in OBS ein. Bei freier Reihenfolge zeigt das aktuelle Ziel den ersten offenen Eintrag; eine feste Reihenfolge stellst du beim Ziel ein.")}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t("Trage diese Größe auch in OBS ein. Bei freier Wahl gibt es kein nächstes Ziel; hier legst du fest, was Bild, Name und Überschrift dann zeigen.")}</p>
             </section>
           )}
 
@@ -359,7 +401,8 @@ export function Designer({ start, schluessel, zurueck }: { start: Design; schlue
         </aside>
       </div>
 
-      <input ref={datei} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(x) => { void bildHoch(x.target.files?.[0]); x.target.value = "" }} />
+      <input ref={datei} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(x) => { void bildHoch(x.target.files?.[0], "bild"); x.target.value = "" }} />
+      <input ref={ton} type="file" accept=".mp3,.ogg,.wav" hidden onChange={(x) => { void bildHoch(x.target.files?.[0], "tonDatei"); x.target.value = "" }} />
       <Dialog open={plus} onOpenChange={setPlus}>
         <DialogContent className="max-h-[85svh] overflow-y-auto">
           <DialogHeader>

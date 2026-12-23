@@ -22,7 +22,8 @@ public final class Targets {
     public enum Type {
         ITEM("Item", Material.DIAMOND), BLOCK("Block", Material.GRASS_BLOCK), MOB("Mob", Material.ZOMBIE_HEAD), BIOM("Biom", Material.CHERRY_SAPLING),
         ADVANCEMENT("Advancement", Material.KNOWLEDGE_BOOK), HOEHE("Höhe", Material.FEATHER), KOORDINATEN("Koordinaten", Material.COMPASS),
-        ESSEN("Essen", Material.COOKED_BEEF), SCHADEN("Schaden", Material.REDSTONE);
+        ESSEN("Essen", Material.COOKED_BEEF), SCHADEN("Schaden", Material.REDSTONE), CRAFTEN("Crafting", Material.CRAFTING_TABLE),
+        STRUKTUR("Struktur", Material.BELL);
 
         public final String title;
         public final Material icon;
@@ -43,7 +44,8 @@ public final class Targets {
 
         public Material icon() {
             return switch (type) {
-                case ITEM, BLOCK, ESSEN -> Material.valueOf(key);
+                case ITEM, BLOCK, ESSEN, CRAFTEN -> Material.valueOf(key);
+                case STRUKTUR -> Structures.get(key).icon();
                 case MOB -> mobIcon(Pools.mob(key));
                 case ADVANCEMENT -> {
                     Advancement a = advancement();
@@ -62,7 +64,8 @@ public final class Targets {
         /** Nur der Name, z. B. "Diamant". */
         public Component name() {
             return switch (type) {
-                case ITEM, BLOCK, ESSEN -> Component.translatable(Material.valueOf(key));
+                case ITEM, BLOCK, ESSEN, CRAFTEN -> Component.translatable(Material.valueOf(key));
+                case STRUKTUR -> Util.mm(Structures.get(key).name());
                 case MOB -> Component.translatable(Pools.mob(key));
                 case BIOM -> biomeName(key);
                 case ADVANCEMENT -> {
@@ -89,6 +92,8 @@ public final class Targets {
                 case HOEHE -> "<gray>Erreiche die Höhe:</gray> <white>{0}";
                 case KOORDINATEN -> "<gray>Gehe zu:</gray> <white>{0}";
                 case ESSEN -> "<gray>Iss:</gray> <white>{0}";
+                case CRAFTEN -> "<gray>Crafte:</gray> <white>{0}";
+                case STRUKTUR -> "<gray>Finde:</gray> <white>{0}";
                 case SCHADEN -> "<gray>Erleide auf einmal mindestens:</gray> <white>{0}";
             }, name());
         }
@@ -114,6 +119,8 @@ public final class Targets {
             case MOB -> Pools.mobs(level).stream().map(Pools::name).toList();
             case BIOM -> Pools.biomes(level).stream().map(b -> b.getKey().toString()).toList();
             case ADVANCEMENT -> Pools.advancements(level).stream().map(a -> a.getKey().toString()).toList();
+            case CRAFTEN -> Pools.craftable(level).stream().map(Enum::name).toList();
+            case STRUKTUR -> Structures.keys(level);
             case ESSEN -> Pools.foods().stream().filter(m -> level == 2 || Pools.items(level).contains(m)).map(Enum::name).toList();
             default -> List.of();
         };
@@ -167,6 +174,7 @@ public final class Targets {
                 String[] s = t.key.split(",");
                 yield p.getWorld().getName().equals(s[0]) && Math.abs(p.getLocation().getX() - Integer.parseInt(s[1])) <= 5 && Math.abs(p.getLocation().getZ() - Integer.parseInt(s[2])) <= 5;
             }
+            case STRUKTUR -> Structures.inside(p, t.key);
             case ADVANCEMENT -> t.advancement() != null && p.getAdvancementProgress(t.advancement()).isDone();
             default -> false;
         };
@@ -177,6 +185,9 @@ public final class Targets {
         c.on(EntityDeathEvent.class, EventPriority.MONITOR, e -> {
             Player p = e.getEntity().getKiller();
             if (p != null && c.active(p)) done.accept(p, new Target(Type.MOB, Pools.name(e.getEntityType())));
+        });
+        c.on(org.bukkit.event.inventory.CraftItemEvent.class, EventPriority.MONITOR, e -> {
+            if (e.getWhoClicked() instanceof Player p && c.active(p) && !Util.empty(e.getCurrentItem())) done.accept(p, new Target(Type.CRAFTEN, e.getCurrentItem().getType().name()));
         });
         c.on(PlayerItemConsumeEvent.class, EventPriority.MONITOR, e -> done.accept(e.getPlayer(), new Target(Type.ESSEN, e.getItem().getType().name())));
         c.on(EntityDamageEvent.class, EventPriority.MONITOR, e -> {

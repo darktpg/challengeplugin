@@ -28,6 +28,8 @@ public final class ChallengePlugin extends JavaPlugin {
     public GameTimer timer;
     public ChallengeManager challenges;
     public Extensions extensions;
+    public RoundStats stats;
+    public Presets presets;
     public de.challengeplugin.web.WebServer web;
 
     public static ChallengePlugin get() { return instance; }
@@ -50,6 +52,9 @@ public final class ChallengePlugin extends JavaPlugin {
         challenges = new ChallengeManager(this);
         timer = new GameTimer(this);
         extensions = new Extensions(this);
+        web = new de.challengeplugin.web.WebServer(this);
+        stats = new RoundStats(this);
+        Perm.register();
         loadLanguage(store.settings.getString("sprache", getConfig().getString("sprache", "de")));
 
         Generators.register();
@@ -57,6 +62,7 @@ public final class ChallengePlugin extends JavaPlugin {
         Actions.register();
         Goals.register(challenges);
         ForceBattles.register(challenges);
+        SpecialGoals.register(challenges);
         WorldChallenges.register(challenges);
         Randomizers.register(challenges);
         EntityChallenges.register(challenges);
@@ -68,12 +74,14 @@ public final class ChallengePlugin extends JavaPlugin {
         LimitChallenges.register(challenges);
         ExtraChallenges.register(challenges, extra);
         MiscChallenges.register(challenges);
+        Roles.register(challenges);
         Rules.register(challenges);
 
         extensions.load();
         loadCustom();
         worlds.loadAll();
         challenges.loadAll();
+        presets = new Presets(this);
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(new Menu.Clicks(), this);
@@ -81,14 +89,14 @@ public final class ChallengePlugin extends JavaPlugin {
         pm.registerEvents(extra, this);
         pm.registerEvents(worlds, this);
         pm.registerEvents(game, this);
+        pm.registerEvents(stats, this);
         Commands cmd = new Commands(this);
         for (String c : getDescription().getCommands().keySet()) {
             getCommand(c).setExecutor(cmd);
             getCommand(c).setTabCompleter(cmd);
         }
-        web = new de.challengeplugin.web.WebServer(this);
         web.start();
-        getServer().getScheduler().runTaskTimer(this, store::flush, 100, 100);
+        getServer().getScheduler().runTaskTimer(this, () -> { stats.save(); store.flush(); }, 100, 100);
         Lang.writeTemplate(this, texts());
         getLogger().info(challenges.all().stream().filter(c -> !(c instanceof Goal)).count() + " Challenges und Regeln, "
                 + challenges.all().stream().filter(c -> c instanceof Goal).count() + " Ziele, " + Generators.all().size() + " Weltgeneratoren geladen.");
@@ -103,6 +111,8 @@ public final class ChallengePlugin extends JavaPlugin {
         if (extensions != null) extensions.unload();
         if (challenges != null) challenges.disableAll();
         if (worlds != null) worlds.onShutdown();
+        if (stats != null) stats.save();
+        Perm.unregister();
         store.close();
     }
 

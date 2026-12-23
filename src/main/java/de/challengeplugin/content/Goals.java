@@ -151,10 +151,13 @@ public final class Goals {
         Function<Player, String> unit = p -> mode.on() ? pl().teams.unit(p) : ALL;
         Function<String, String> current = u -> all.get().stream().filter(k -> !done.of(u).contains(k)).findFirst().orElse(null);
         g.deathEnds = !race;
+        // Wer den Eintrag gerade geschafft hat; bei gemeinsamer Wertung steht sonst kein Name dabei.
+        Player[] by = {null};
         BiConsumer<String, String> complete = (u, key) -> {
             if (!done.add(u, key)) return;
             int n = count.applyAsInt(u), size = all.get().size();
             Component who = u.equals(ALL) ? null : pl().teams.name(u);
+            if (size > 1) pl().stats.event(RoundStats.Kind.GESCHAFFT, entry.apply(key).name(), entry.apply(key).image(), who == null && by[0] != null ? Component.text(by[0].getName()) : who, u);
             if (size > 1) Util.say(who == null ? Util.mm("<green>✔ <white>{0} <gray>({1}/{2})", entry.apply(key).name(), n, size)
                     : Util.mm("<green>✔ {0}<gray>: <white>{1} <gray>({2}/{3})", who, entry.apply(key).name(), n, size));
             if (n >= size) g.win(who);
@@ -163,7 +166,9 @@ public final class Goals {
             String u = unit.apply(p);
             if (done.of(u).contains(key) || !all.get().contains(key)) return;
             if (order.on() && !key.equals(current.apply(u))) return;
+            by[0] = p;
             complete.accept(u, key);
+            by[0] = null;
             for (Player x : Bukkit.getOnlinePlayers()) if (unit.apply(x).equals(u)) Util.sound(x, Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1.4f);
         };
         source.accept(g, hit);
@@ -211,10 +216,12 @@ public final class Goals {
         g.view = u -> {
             String unitKey = mode.on() ? u : ALL;
             Set<String> d = done.of(unitKey);
-            List<String> open = all.get().stream().filter(k -> !d.contains(k)).limit(9).toList();
+            List<String> open = all.get().stream().filter(k -> !d.contains(k)).limit(41).toList();
             int n = count.applyAsInt(unitKey);
-            return new Goal.View(n, all.get().size(), n, -1, open.isEmpty() ? null : entry.apply(open.get(0)), order.on(),
-                    last(d.stream().filter(all.get()::contains).toList(), 8).stream().map(entry).toList(), open.stream().skip(1).map(entry).toList());
+            boolean fixed = order.on();
+            List<Entry> grid = all.get().size() > 120 ? List.of() : all.get().stream().map(k -> entry.apply(k).with(d.contains(k) ? List.of(Component.empty()) : List.of(), false)).toList();
+            return new Goal.View(n, all.get().size(), n, -1, fixed && !open.isEmpty() ? entry.apply(open.get(0)) : null, fixed,
+                    last(d.stream().filter(all.get()::contains).toList(), 24).stream().map(entry).toList(), open.stream().skip(fixed ? 1 : 0).limit(40).map(entry).toList(), grid);
         };
         return m.register(g);
     }
@@ -327,6 +334,9 @@ public final class Goals {
         check("ziel_netherit", "Netherit-Barren", Material.NETHERITE_INGOT, "Wer zuerst einen Netherit-Barren besitzt, gewinnt", p -> has(p, Material.NETHERITE_INGOT));
         check("ziel_diamantblock", "Diamantblock", Material.DIAMOND_BLOCK, "Wer zuerst einen Diamantblock besitzt, gewinnt", p -> has(p, Material.DIAMOND_BLOCK));
         check("ziel_goldapfel", "Verzauberter Goldapfel", Material.ENCHANTED_GOLDEN_APPLE, "Wer zuerst einen verzauberten Goldapfel findet, gewinnt", p -> has(p, Material.ENCHANTED_GOLDEN_APPLE));
+        check("ziel_schnueffler", "Schnüffler-Ei finden", Material.SNIFFER_EGG, "Wer zuerst ein Schnüffler-Ei besitzt, gewinnt", p -> has(p, Material.SNIFFER_EGG));
+        check("ziel_totem", "Totem finden", Material.TOTEM_OF_UNDYING, "Wer zuerst ein Totem der Unsterblichkeit besitzt, gewinnt", p -> has(p, Material.TOTEM_OF_UNDYING));
+        check("ziel_herzdesmeeres", "Herz des Meeres finden", Material.HEART_OF_THE_SEA, "Wer zuerst ein Herz des Meeres besitzt, gewinnt", p -> has(p, Material.HEART_OF_THE_SEA));
         check("ziel_drachenei", "Drachenei besitzen", Material.DRAGON_EGG, "Wer zuerst das Drachenei im Inventar hat, gewinnt", p -> has(p, Material.DRAGON_EGG));
         check("ziel_level50", "Level 50", Material.EXPERIENCE_BOTTLE, "Wer zuerst Level 50 erreicht, gewinnt", p -> p.getLevel() >= 50);
         check("ziel_vollnetherit", "Volle Netherit-Rüstung", Material.NETHERITE_CHESTPLATE, "Wer zuerst eine komplette Netherit-Rüstung trägt, gewinnt",
@@ -393,7 +403,7 @@ public final class Goals {
         };
         g.view = u -> {
             int n = points.get().getOrDefault(u, 0);
-            return new Goal.View(n, 0, n, -1, null, false, List.of(), List.of());
+            return new Goal.View(n, 0, n, -1, null, false, List.of(), List.of(), List.of());
         };
         if (g.status == null) {
             g.status = p -> Util.mm("<gold>{0} Punkte", points.get().getOrDefault(pl().teams.unit(p), 0));

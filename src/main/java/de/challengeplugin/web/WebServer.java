@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import de.challengeplugin.ChallengePlugin;
 import de.challengeplugin.core.Compat;
 import de.challengeplugin.core.Lang;
+import de.challengeplugin.core.Perm;
 import org.bukkit.Bukkit;
 
 import java.io.IOException;
@@ -20,7 +21,8 @@ import java.util.logging.Level;
 public final class WebServer {
     private static final int MAX_JSON = 512 * 1024, MAX_UPLOAD = 20 * 1024 * 1024;
     private static final Map<String, String> TYPES = Map.of("html", "text/html; charset=utf-8", "js", "text/javascript; charset=utf-8", "css", "text/css; charset=utf-8", "svg", "image/svg+xml",
-            "png", "image/png", "jpg", "image/jpeg", "gif", "image/gif", "webp", "image/webp", "woff2", "font/woff2", "json", "application/json");
+            "png", "image/png", "jpg", "image/jpeg", "woff2", "font/woff2", "json", "application/json");
+    private static final Map<String, String> MEDIA = Map.of("png", "image/png", "jpg", "image/jpeg", "gif", "image/gif", "webp", "image/webp", "mp3", "audio/mpeg", "ogg", "audio/ogg", "wav", "audio/wav");
 
     static final class HttpError extends RuntimeException {
         final int code;
@@ -32,7 +34,7 @@ public final class WebServer {
     }
 
     private final ChallengePlugin plugin;
-    private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
+    private final Gson gson = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
     public final Auth auth;
     final Assets assets;
     private final Api api;
@@ -78,7 +80,11 @@ public final class WebServer {
         http.setExecutor(pool);
         http.createContext("/", this::handle);
         http.start();
-        Bukkit.getScheduler().runTaskTimer(plugin, () -> { auth.persist(); api.refresh(); }, 20, 10);
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            auth.sync(this::rightsOf);
+            auth.persist();
+            api.refresh();
+        }, 20, 10);
         Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> assets.loadNames(Lang.current()), 1, 100);
         plugin.getLogger().info("Weboberfläche: " + base() + " - anmelden mit /challenges web");
     }
@@ -110,7 +116,30 @@ public final class WebServer {
         return "127.0.0.1";
     }
 
-    public String loginLink() { return base() + "/#/login/" + auth.newCode(); }
+    /** Link für einen Spieler oder die Konsole; die Sitzung hat genau dessen Rechte. */
+    public String loginLink(org.bukkit.command.CommandSender s) {
+        String owner = s instanceof org.bukkit.entity.Player p ? p.getUniqueId().toString() : Auth.CONSOLE;
+        return base() + "/#/login/" + auth.newCode(owner, rights(s));
+    }
+
+    String loginLink(Auth.Session s) { return base() + "/#/login/" + auth.newCode(s.owner(), s.rights()); }
+
+    private static Set<String> rights(org.bukkit.command.CommandSender s) {
+        Set<String> l = new LinkedHashSet<>();
+        l.add("web");
+        for (String r : Perm.manage()) if (Perm.has(s, r)) l.add(r);
+        return l;
+    }
+
+    /** null heißt: offline, die zuletzt bekannten Rechte gelten weiter. */
+    private Set<String> rightsOf(String owner) {
+        if (owner.equals(Auth.CONSOLE)) return rights(Bukkit.getConsoleSender());
+        org.bukkit.entity.Player p = Bukkit.getPlayer(UUID.fromString(owner));
+        return p == null ? null : Perm.has(p, "web") ? rights(p) : Set.of();
+    }
+
+    /** Reiner Text mit aufgelösten Spielnamen. */
+    public String text(net.kyori.adventure.text.Component c) { return assets.text(c); }
 
     <T> T sync(Callable<T> c) {
         // Nicht callSyncMethod: Das verschluckt fehlende Methoden (LinkageError) und liefert dann einfach null.
@@ -141,7 +170,7 @@ public final class WebServer {
             var h = x.getResponseHeaders();
             h.set("X-Content-Type-Options", "nosniff");
             h.set("Referrer-Policy", "no-referrer");
-            h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
+            h.set("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; media-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'");
             try {
                 route(x);
             } catch (HttpError e) {
@@ -175,20 +204,26 @@ public final class WebServer {
             return;
         }
         String token = cookie(x);
-        if (!auth.valid(token)) throw new HttpError(401, "Nicht angemeldet");
+        Auth.Session me = auth.session(token);
+        if (me == null) throw new HttpError(401, "Nicht angemeldet");
         if (route.equals("logout") && method.equals("POST")) {
             auth.logout(token);
             json(x, 200, Map.of("ok", true));
         } else if (route.equals("erweiterung") && method.equals("POST")) {
+            Api.need(me, "manage.extensions");
             json(x, 200, api.uploadExtension(query(x, "name"), bytes(x, MAX_UPLOAD)));
+        } else if (route.equals("paket") && method.equals("POST")) {
+            Api.need(me, "manage.extensions");
+            json(x, 200, api.installPackage(body(x).get("id").getAsString()));
         } else if (route.equals("bild") && method.equals("POST")) {
+            Api.need(me, "manage.overlays");
             try {
                 json(x, 200, Map.of("bild", assets.upload(bytes(x, 8 * 1024 * 1024), auth.token())));
             } catch (IllegalArgumentException e) {
                 throw new HttpError(400, e.getMessage());
             }
-        } else if (method.equals("GET")) json(x, 200, api.get(route));
-        else if (method.equals("POST")) json(x, 200, api.post(route, body(x)));
+        } else if (method.equals("GET")) json(x, 200, api.get(route, me));
+        else if (method.equals("POST")) json(x, 200, api.post(route, body(x), me));
         else throw new HttpError(405, "Methode nicht erlaubt");
     }
 
@@ -224,12 +259,12 @@ public final class WebServer {
 
     private void image(HttpExchange x, String rest) throws IOException {
         // Strenges Muster: kein Weg aus dem Bilderordner heraus.
-        if (!rest.matches("(item|mob)/[A-Z0-9_]{2,60}\\.png|eigene/[A-Za-z0-9_-]{10,60}\\.(png|jpg|gif|webp)")) throw new HttpError(404, "Bild nicht gefunden");
+        if (!rest.matches("(item|mob)/[A-Z0-9_]{2,60}\\.png|eigene/[A-Za-z0-9_-]{10,60}\\.(png|jpg|gif|webp|mp3|ogg|wav)")) throw new HttpError(404, "Bild nicht gefunden");
         String kind = rest.substring(0, rest.indexOf('/')), name = rest.substring(kind.length() + 1);
         byte[] b = assets.image(kind, kind.equals("eigene") ? name : name.substring(0, name.length() - 4));
         if (b == null) throw new HttpError(404, "Bild nicht gefunden");
         x.getResponseHeaders().set("Cache-Control", "public, max-age=86400");
-        send(x, 200, TYPES.get(name.substring(name.lastIndexOf('.') + 1)), b);
+        send(x, 200, MEDIA.get(name.substring(name.lastIndexOf('.') + 1)), b);
     }
 
     private void file(HttpExchange x, String path) throws IOException {

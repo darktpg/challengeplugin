@@ -12,6 +12,8 @@ type Kontext = {
   /** Schickt eine Änderung, meldet Fehler und lädt danach neu. */
   tu: (route: string, daten?: object, ok?: string) => Promise<boolean>
   aendere: (f: (a: Alles) => Alles) => void
+  /** Hat diese Anmeldung das Recht? Übergeordnete Rechte zählen mit. */
+  darf: (recht: string) => boolean
 }
 
 const Ctx = createContext<Kontext | null>(null)
@@ -97,6 +99,15 @@ export function DatenProvider({ children, laden, abgemeldet }: { children: React
 
   const aendere = useCallback((f: (a: Alles) => Alles) => setAlles((a) => a && f(a)), [])
 
+  const darf = useCallback(
+    (recht: string) => {
+      const l = alles?.rechte ?? []
+      const teile = recht.split(".")
+      return teile.some((_, i) => i > 0 && l.includes(teile.slice(0, i + 1).join(".")))
+    },
+    [alles]
+  )
+
   if (!alles || !live) return laden
-  return <Ctx value={{ alles, live, verbunden, neu, tu, aendere }}>{children}</Ctx>
+  return <Ctx value={{ alles, live, verbunden, neu, tu, aendere, darf }}>{children}</Ctx>
 }

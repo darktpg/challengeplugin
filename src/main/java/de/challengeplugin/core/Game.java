@@ -13,6 +13,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.meta.FireworkMeta;
 
+import java.util.List;
 import java.util.Map;
 
 /** Rundenlogik: Start, Ende, Tod, Zurücksetzen. */
@@ -21,6 +22,12 @@ public final class Game implements Listener {
     private final GameTimer.Spectators spectators;
     /** Zusätze zur Actionbar, z. B. Koordinaten. */
     public final Map<String, java.util.function.Function<Player, Component>> actionBarParts = new java.util.LinkedHashMap<>();
+    /** Werden am Rundenende aufgerufen; true bei erreichtem Ziel. */
+    public final Map<String, java.util.function.Consumer<Boolean>> endHooks = new java.util.LinkedHashMap<>();
+    /** Challenges mit eigener Todeslogik (Rollen) melden hier, dass ein Tod die Runde nicht beendet. */
+    public final Map<String, java.util.function.BooleanSupplier> ownDeaths = new java.util.HashMap<>();
+
+    public boolean deathEnds() { return plugin.challenges.goal().deathEnds && ownDeaths.values().stream().noneMatch(java.util.function.BooleanSupplier::getAsBoolean); }
 
     public Game(ChallengePlugin plugin) {
         this.plugin = plugin;
@@ -44,6 +51,10 @@ public final class Game implements Listener {
             plugin.timer.set(min * 60L);
             plugin.timer.direction(true);
         }
+        if (!plugin.store.state.getBoolean("runde.gestartet")) {
+            plugin.store.state.set("runde.id", System.currentTimeMillis());
+            plugin.stats.event(RoundStats.Kind.START, Component.text(g.name()), "item/" + g.icon.name(), null, null);
+        }
         plugin.store.state.set("runde.gestartet", true);
     }
 
@@ -58,11 +69,13 @@ public final class Game implements Listener {
         if (!plugin.timer.started()) return;
         plugin.timer.stop();
         plugin.store.state.set("beendet", true);
-        Component head = winner == null ? Util.mm("<green><bold>Geschafft!") : Util.mm("{0} <green>gewinnt!", winner);
+        Component head = winner == null ? Util.mm("<green><bold>Geschafft!") : Util.mm("<green>Gewinner: <white>{0}", winner);
         Component line = Util.mm("<gray>{0}", g.name());
         Util.say(Util.mm("<green><bold>Ziel erreicht:</bold> <white>{0}", g.name()));
         if (winner != null) Util.say(head);
         if (!plugin.timer.down()) Util.say("Zeit: <gold>{0}", Util.time(plugin.timer.seconds()));
+        plugin.stats.event(RoundStats.Kind.SIEG, Component.text(g.name()), "item/" + g.icon.name(), winner, null);
+        ended(true, "gewonnen", winner == null ? "" : plugin.web.text(winner));
         for (Player p : Bukkit.getOnlinePlayers()) {
             Util.title(p, head, line, 5);
             Util.sound(p, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1);
@@ -81,6 +94,8 @@ public final class Game implements Listener {
         Util.say("<red><bold>Challenge verloren!</bold> <gray>{0}", reason);
         Util.say("Zeit: <gold>{0}</gold> · Seed: <gold><click:copy_to_clipboard:'{1}'>{1}</click></gold>", Util.time(plugin.timer.seconds()), plugin.worlds.spawn().getWorld().getSeed());
         Util.say("Weiterspielen: <gold>/timer resume</gold> · Neue Runde: <gold>/timer reset");
+        plugin.stats.event(RoundStats.Kind.VERLOREN, Util.mm(reason), "item/WITHER_SKELETON_SKULL", null, null);
+        ended(false, "verloren", plugin.web.text(Util.mm(reason)));
         boolean spec = plugin.challenges.isOn("tod_zuschauer");
         for (Player p : Bukkit.getOnlinePlayers()) {
             Util.title(p, Util.mm("<red><bold>Verloren!"), Util.mm("<gray>{0}", reason), 5);
@@ -89,11 +104,20 @@ public final class Game implements Listener {
         }
     }
 
+    private void ended(boolean won, String result, String reason) {
+        List.copyOf(endHooks.values()).forEach(h -> h.accept(won));
+        plugin.stats.archive(result, reason);
+        if (plugin.web.running()) Util.say("Die Auswertung der Runde findest du im Browser unter <gold>Auswertung</gold>.");
+    }
+
     public void spectate(Player p) { spectators.add(p); }
 
     /** Setzt Timer und Fortschritt zurück; aktivierte Challenges bleiben an. */
     public void reset() {
+        // Eine begonnene, aber nicht beendete Runde trotzdem aufheben.
+        if (plugin.store.state.getBoolean("runde.gestartet") && !plugin.store.state.getBoolean("beendet")) plugin.stats.archive("abgebrochen", "");
         plugin.timer.zero();
+        plugin.stats.reset();
         plugin.store.state.set("runde", null);
         plugin.store.state.set("beendet", null);
         plugin.store.state.set("verloren", null);
@@ -115,7 +139,7 @@ public final class Game implements Listener {
         Player p = e.getPlayer();
         if (plugin.timer.started() && spectators.has(p.getUniqueId()) && !plugin.challenges.isOn("ein_leben")) spectators.release(p);
         if (!p.hasPlayedBefore()) p.teleport(plugin.worlds.spawn());
-        if (!plugin.timer.started() && p.hasPermission("challenges.admin"))
+        if (!plugin.timer.started() && Perm.has(p, "manage.timer"))
             Util.tell(p, "Mit <gold><click:run_command:'/challenges'>/challenges</click></gold> stellst du alles ein, <gold><click:suggest_command:'/timer start'>/timer start</click></gold> legt los.");
     }
 

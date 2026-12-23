@@ -34,9 +34,11 @@ public class Goal extends Challenge {
     /**
      * Stand einer Wertungseinheit für Weboberfläche und OBS.
      * @param jokers verbleibende Joker, -1 ohne Joker
-     * @param fixed ist current fest vorgegeben (sonst nur der erste offene Eintrag)?
+     * @param current das vorgegebene Ziel; null bei freier Wahl, denn dann gibt es keins
+     * @param open    noch offene Einträge ohne current, höchstens 40
+     * @param all     alle Einträge für Rasteranzeigen (who nicht leer = geschafft); leer bei sehr langen Listen
      */
-    public record View(int done, int total, int points, int jokers, Entry current, boolean fixed, List<Entry> recent, List<Entry> next) {}
+    public record View(int done, int total, int points, int jokers, Entry current, boolean fixed, List<Entry> recent, List<Entry> open, List<Entry> all) {}
 
     /** Stand je Wertungseinheit; null, wenn das Ziel keinen Fortschritt kennt. */
     public java.util.function.Function<String, View> view;

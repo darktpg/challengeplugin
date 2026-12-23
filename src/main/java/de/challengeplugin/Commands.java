@@ -1,6 +1,7 @@
 package de.challengeplugin;
 
 import de.challengeplugin.content.Actions;
+import de.challengeplugin.content.Roles;
 import de.challengeplugin.content.Rules;
 import de.challengeplugin.content.Triggers;
 import de.challengeplugin.core.*;
@@ -25,22 +26,25 @@ final class Commands implements TabExecutor {
         switch (cmd.getName()) {
             case "challenges" -> challenges(s, a);
             case "timer" -> timer(s, a);
-            case "goal" -> { if (player(s) instanceof Player p) new Menus.Entries(p).open(); }
+            case "goal" -> { if (Perm.check(s, "use.overview") && player(s) instanceof Player p) new Menus.Entries(p).open(); }
             case "joker" -> {
-                if (!(player(s) instanceof Player p)) return true;
+                if (!Perm.check(s, "use.joker") || !(player(s) instanceof Player p)) return true;
                 Goal g = plugin.challenges.goal();
                 if (g.joker == null) Util.tell(p, "<red>Joker gibt es nur in Force Battles.");
                 else g.joker.test(p);
             }
             case "skip" -> {
-                if (!admin(s)) return true;
+                if (!Perm.check(s, "manage.skip")) return true;
                 Goal g = plugin.challenges.goal();
                 if (g.skip == null || !plugin.timer.running()) Util.tell(s, "<red>Hier gibt es gerade nichts zu überspringen.");
                 else g.skip.run();
             }
-            case "backpack" -> { if (player(s) instanceof Player p) Rules.Backpack.open(p); }
-            case "teams" -> { if (player(s) instanceof Player p) new Menus.TeamMenu(p).open(); }
-            case "position" -> position(s, a);
+            case "backpack" -> { if (Perm.check(s, "use.backpack") && player(s) instanceof Player p) Rules.Backpack.open(p); }
+            case "teams" -> { if (Perm.check(s, "use.teams") && player(s) instanceof Player p) new Menus.TeamMenu(p).open(); }
+            case "position" -> { if (Perm.check(s, "use.position")) position(s, a); }
+            case "rolle" -> { if (Perm.check(s, "use.roles") && player(s) instanceof Player p) Roles.show(p); }
+            case "sabotage" -> { if (Perm.check(s, "use.roles") && player(s) instanceof Player p) Roles.sabotage(p); }
+            case "abstimmen" -> { if (Perm.check(s, "use.roles") && player(s) instanceof Player p) Roles.vote(p, a.length == 0 ? "" : a[0]); }
             default -> { return false; }
         }
         return true;
@@ -52,18 +56,13 @@ final class Commands implements TabExecutor {
         return null;
     }
 
-    private static boolean admin(CommandSender s) {
-        if (s.hasPermission("challenges.admin")) return true;
-        Util.tell(s, "<red>Dafür brauchst du das Recht <white>challenges.admin</white>.");
-        return false;
-    }
-
     private void challenges(CommandSender s, String[] a) {
         if (a.length == 0) {
-            if (player(s) instanceof Player p) new Menus.Main(p).open();
+            if (Perm.check(s, "use.menu") && player(s) instanceof Player p) new Menus.Main(p).open();
             return;
         }
         String sub = a[0].toLowerCase();
+        Challenge named = a.length < 2 ? null : plugin.challenges.get(a[1]);
         if (sub.equals("liste")) {
             for (Challenge c : plugin.challenges.all()) if (c.enabled()) Util.tell(s, "<green>✔ <white>{0} <dark_gray>({1})", c.name(), c.id);
             return;
@@ -80,8 +79,21 @@ final class Commands implements TabExecutor {
                 else Util.tell(s, "<red>✘ {0}:</red> {1}", e.file(), e.error().replace("<", "\\<"));
             return;
         }
-        if (!admin(s)) return;
+        String right = switch (sub) {
+            case "an", "aus", "setze" -> named == null ? "manage.challenges" : Perm.of(named);
+            case "trigger" -> "manage.trigger";
+            case "ziel" -> "manage.goal";
+            case "zufall", "alleaus" -> "manage.challenges";
+            case "vorlage" -> "manage.presets";
+            case "welt" -> "manage.worlds";
+            case "reset" -> "manage.worldreset";
+            case "web" -> "web";
+            case "sprache", "reload" -> "manage.config";
+            default -> "use.menu";
+        };
+        if (!Perm.check(s, right)) return;
         switch (sub) {
+            case "vorlage" -> preset(s, a);
             case "an", "aus", "trigger" -> {
                 Challenge c = a.length < 2 ? null : plugin.challenges.get(a[1]);
                 if (c == null) Util.tell(s, "<red>Diese Challenge gibt es nicht.");
@@ -118,12 +130,12 @@ final class Commands implements TabExecutor {
             }
             case "web" -> {
                 if (!plugin.web.running()) { Util.tell(s, "<red>Die Weboberfläche läuft nicht. Sieh in der Konsole und in der config.yml unter 'web' nach."); return; }
-                if (a.length > 1 && a[1].equals("abmelden")) {
+                if (a.length > 1 && a[1].equals("abmelden") && Perm.check(s, "admin")) {
                     plugin.web.auth.revokeAll();
                     Util.tell(s, "Alle Web-Anmeldungen wurden <yellow>beendet</yellow>.");
                     return;
                 }
-                String url = plugin.web.loginLink();
+                String url = plugin.web.loginLink(s);
                 Util.tell(s, "Weboberfläche, gültig für 5 Minuten und eine Anmeldung: <gold><click:open_url:'{0}'>{0}</click>", url);
             }
             case "reload" -> {
@@ -135,13 +147,39 @@ final class Commands implements TabExecutor {
         }
     }
 
+    private void preset(CommandSender s, String[] a) {
+        String what = a.length < 2 ? "" : a[1].toLowerCase(), rest = a.length < 3 ? "" : String.join(" ", Arrays.copyOfRange(a, 2, a.length));
+        Presets.Preset p = plugin.presets.find(rest);
+        try {
+            switch (what) {
+                case "speichern" -> Util.tell(s, "Vorlage gespeichert: <gold>{0}", plugin.presets.save(rest, plugin.presets.capture()).name());
+                case "laden" -> {
+                    if (rest.startsWith("CP1.")) p = new Presets.Preset("", Lang.t("Geteilte Vorlage"), rest, false);
+                    if (p == null) Util.tell(s, "<red>Diese Vorlage gibt es nicht.");
+                    else plugin.presets.load(p);
+                }
+                case "code" -> {
+                    if (p == null) Util.tell(s, "<red>Diese Vorlage gibt es nicht.");
+                    else Util.tell(s, "Code für <gold>{0}</gold>: <click:copy_to_clipboard:'{1}'><yellow>[Klicken zum Kopieren]</click>", p.name(), p.code());
+                }
+                case "loeschen" -> {
+                    if (p == null || p.builtin()) Util.tell(s, "<red>Diese Vorlage gibt es nicht.");
+                    else { plugin.presets.delete(p.id()); Util.tell(s, "Vorlage gelöscht: <gold>{0}", p.name()); }
+                }
+                default -> Util.tell(s, "/challenges vorlage speichern|laden|code|loeschen [Name]");
+            }
+        } catch (IllegalArgumentException e) {
+            Util.tell(s, "<red>{0}", e.getMessage());
+        }
+    }
+
     private void timer(CommandSender s, String[] a) {
         GameTimer t = plugin.timer;
         if (a.length == 0) {
             s.sendMessage(Util.mm(Util.PREFIX).append(t.text()));
             return;
         }
-        if (!admin(s)) return;
+        if (!Perm.check(s, a[0].equalsIgnoreCase("reset") ? "manage.round" : "manage.timer")) return;
         switch (a[0].toLowerCase()) {
             case "start", "resume" -> t.start();
             case "pause", "stop" -> t.pause();
@@ -183,17 +221,20 @@ final class Commands implements TabExecutor {
         if (cmd.getName().equals("timer") && a.length == 1) r = Stream.of("start", "pause", "resume", "reset", "set", "up", "down");
         else if (cmd.getName().equals("position") && a.length == 1) { var sec = plugin.store.state.getConfigurationSection("positionen"); if (sec != null) r = sec.getKeys(false).stream(); }
         else if (cmd.getName().equals("challenges")) {
-            if (a.length == 1) r = Stream.of("an", "aus", "trigger", "setze", "ziel", "zufall", "alleaus", "welt", "reset", "sprache", "web", "reload", "liste", "bausteine", "erweiterungen");
+            if (a.length == 1) r = Stream.of("an", "aus", "trigger", "setze", "ziel", "zufall", "alleaus", "welt", "reset", "sprache", "web", "vorlage", "reload", "liste", "bausteine", "erweiterungen");
             else if (a.length == 2) r = switch (a[0]) {
                 case "an", "aus", "trigger", "setze" -> plugin.challenges.all().stream().filter(c -> !(c instanceof Goal) || a[0].equals("setze")).map(c -> c.id);
                 case "ziel" -> plugin.challenges.all().stream().filter(c -> c instanceof Goal).map(c -> c.id);
                 case "welt" -> Stream.concat(Stream.of("haupt"), Generators.all().stream().map(Generators.Type::id));
                 case "sprache" -> Stream.of("de", "en");
                 case "web" -> Stream.of("abmelden");
+                case "vorlage" -> Stream.of("speichern", "laden", "code", "loeschen");
                 default -> Stream.empty();
             };
             else if (a.length == 3 && a[0].equals("setze") && plugin.challenges.get(a[1]) != null) r = plugin.challenges.get(a[1]).settings.stream().map(x -> x.key);
         }
+        if (cmd.getName().equals("abstimmen") && a.length == 1) r = Roles.names().stream();
+        if (cmd.getName().equals("challenges") && a.length == 3 && a[0].equals("vorlage")) r = plugin.presets.all().stream().map(Presets.Preset::name);
         String last = a[a.length - 1].toLowerCase();
         return r.filter(x -> x.toLowerCase().startsWith(last)).toList();
     }

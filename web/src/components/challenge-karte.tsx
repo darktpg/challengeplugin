@@ -61,10 +61,13 @@ function Feld({ c, s }: { c: Challenge; s: Einstellung }) {
 }
 
 export function ChallengeKarte({ c, ziel }: { c: Challenge; ziel?: boolean }) {
-  const { tu, aendere, live } = useDaten()
+  const { tu, aendere, live, alles, darf } = useDaten()
   const [offen, setOffen] = useState(false)
   const [weg, setWeg] = useState(false)
   const eigene = c.id.startsWith("eigene_")
+  const kategorie = ziel ? undefined : alles.kategorien.find((k) => k.challenges.some((x) => x.id === c.id))
+  const recht = ziel ? "manage.goal" : kategorie?.regel ? `manage.rules.${kategorie.id.slice(2).toLowerCase()}` : `manage.challenges.${kategorie?.id.toLowerCase()}`
+  const frei = darf(recht)
 
   const schalte = (an: boolean) => {
     if (ziel) return void tu("challenge", { id: c.id, an: true })
@@ -83,11 +86,11 @@ export function ChallengeKarte({ c, ziel }: { c: Challenge; ziel?: boolean }) {
       </button>
       <div className="flex flex-col items-end gap-1">
         {ziel ? (
-          <Button size="sm" variant={c.an ? "default" : "outline"} onClick={() => schalte(true)} disabled={c.an}>
+          <Button size="sm" variant={c.an ? "default" : "outline"} onClick={() => schalte(true)} disabled={c.an || !frei}>
             {c.an ? t("Aktiv") : t("Wählen")}
           </Button>
         ) : (
-          <Switch className="my-1" checked={c.an} onCheckedChange={schalte} aria-label={c.name} />
+          <Switch className="my-1" disabled={!frei} checked={c.an} onCheckedChange={schalte} aria-label={c.name} />
         )}
         {(c.einstellungen.length > 0 || eigene) && (
           <Button size="icon-sm" variant="ghost" className="size-9 text-muted-foreground" aria-label={t("Einstellungen von {0}", c.name)} onClick={() => setOffen(true)}>
@@ -105,7 +108,8 @@ export function ChallengeKarte({ c, ziel }: { c: Challenge; ziel?: boolean }) {
               <SheetDescription>{c.text}</SheetDescription>
             </div>
           </SheetHeader>
-          <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
+          <fieldset disabled={!frei} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
+            {!frei && <p className="rounded-lg border p-3 text-sm text-muted-foreground">{t("Dir fehlt das Recht {0}, hier etwas zu ändern.", `challenges.${recht}`)}</p>}
             {!ziel && (
               <label className="flex min-h-11 items-center justify-between text-sm font-medium">
                 {t("Eingeschaltet")}
@@ -117,20 +121,20 @@ export function ChallengeKarte({ c, ziel }: { c: Challenge; ziel?: boolean }) {
             ))}
             {c.optionen && offen && <Optionen c={c} />}
             {c.einstellungen.length === 0 && !c.optionen && <p className="text-sm text-muted-foreground">{t("Hier gibt es nichts einzustellen.")}</p>}
-          </div>
+          </fieldset>
           <SheetFooter className="flex-row flex-wrap">
-            {ziel && !c.an && <Button onClick={() => schalte(true)}>{t("Als Ziel wählen")}</Button>}
-            {c.einstellungen.length > 0 && (
+            {ziel && !c.an && frei && <Button onClick={() => schalte(true)}>{t("Als Ziel wählen")}</Button>}
+            {c.einstellungen.length > 0 && frei && (
               <Button variant="outline" onClick={() => void tu("standard", { id: c.id })}>
                 <RotateCcwIcon /> {t("Standardwerte")}
               </Button>
             )}
-            {c.ausloesbar && (
+            {c.ausloesbar && darf("manage.trigger") && (
               <Button variant="outline" disabled={!c.an || !live.timer.aktiv} onClick={() => void tu("ausloesen", { id: c.id }, t("Ausgelöst"))}>
                 <ZapIcon /> {t("Jetzt auslösen")}
               </Button>
             )}
-            {eigene && (
+            {eigene && darf("manage.custom") && (
               <Button variant="destructive" onClick={() => setWeg(true)}>
                 <Trash2Icon /> {t("Löschen")}
               </Button>

@@ -17,7 +17,7 @@ function lesbar(s: string) {
 }
 
 export function Start() {
-  const { live, tu } = useDaten()
+  const { live, tu, darf } = useDaten()
   const [frage, setFrage] = useState(false)
   const [eingabe, setEingabe] = useState("")
   const { timer, ziel, aktiv, spieler } = live
@@ -32,29 +32,31 @@ export function Start() {
             <p className="mt-1 text-6xl font-semibold tracking-tight tabular-nums md:text-7xl">{timer.text}</p>
           </div>
           <div className="flex w-full gap-2 md:w-auto">
-            <Button className="h-12 flex-1 px-6 text-base md:flex-none" onClick={() => void tu("timer", { aktion: timer.laeuft ? "pause" : "start" })}>
+            <Button className="h-12 flex-1 px-6 text-base md:flex-none" disabled={!darf("manage.timer")} onClick={() => void tu("timer", { aktion: timer.laeuft ? "pause" : "start" })}>
               {timer.laeuft ? <PauseIcon /> : <PlayIcon />} {timer.laeuft ? t("Pausieren") : t("Starten")}
             </Button>
-            <Button variant="outline" className="h-12 px-4" onClick={() => setFrage(true)}>
+            <Button variant="outline" className="h-12 px-4" disabled={!darf("manage.round")} onClick={() => setFrage(true)}>
               <RotateCcwIcon /> {t("Zurücksetzen")}
             </Button>
           </div>
         </div>
-        <form
-          className="mt-6 flex flex-wrap gap-2 border-t pt-5"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (wert !== null) void tu("timer", { aktion: "zeit", sekunden: wert }).then(() => setEingabe(""))
-          }}
-        >
-          <Input className="h-10 w-40 md:h-9" value={eingabe} onChange={(e) => setEingabe(e.target.value)} placeholder={t("z. B. 1h30m")} aria-label={t("Zeit setzen")} />
-          <Button type="submit" variant="secondary" className="h-10 md:h-9" disabled={wert === null}>
-            {t("Zeit setzen")}
-          </Button>
-          <Button type="button" variant="ghost" className="h-10 md:h-9" onClick={() => void tu("timer", { aktion: "richtung", runter: !timer.runter })}>
-            {timer.runter ? <ArrowDownIcon /> : <ArrowUpIcon />} {timer.runter ? t("Zählt runter") : t("Zählt hoch")}
-          </Button>
-        </form>
+        {darf("manage.timer") && (
+          <form
+            className="mt-6 flex flex-wrap gap-2 border-t pt-5"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (wert !== null) void tu("timer", { aktion: "zeit", sekunden: wert }).then(() => setEingabe(""))
+            }}
+          >
+            <Input className="h-10 w-40 md:h-9" value={eingabe} onChange={(e) => setEingabe(e.target.value)} placeholder={t("z. B. 1h30m")} aria-label={t("Zeit setzen")} />
+            <Button type="submit" variant="secondary" className="h-10 md:h-9" disabled={wert === null}>
+              {t("Zeit setzen")}
+            </Button>
+            <Button type="button" variant="ghost" className="h-10 md:h-9" onClick={() => void tu("timer", { aktion: "richtung", runter: !timer.runter })}>
+              {timer.runter ? <ArrowDownIcon /> : <ArrowUpIcon />} {timer.runter ? t("Zählt runter") : t("Zählt hoch")}
+            </Button>
+          </form>
+        )}
       </section>
 
       <section className="rounded-2xl border bg-card p-5">
@@ -64,7 +66,7 @@ export function Start() {
             <p className="text-sm text-muted-foreground">{t("Ziel")}</p>
             <p className="truncate font-medium">{ziel.name}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => void tu("skip")} disabled={!timer.aktiv}>
+          <Button variant="outline" size="sm" onClick={() => void tu("skip")} disabled={!timer.aktiv || !darf("manage.skip")}>
             <SkipForwardIcon /> {t("Überspringen")}
           </Button>
           <Button variant="outline" size="sm" nativeButton={false} render={<a href="#/ziele" />}>
@@ -82,7 +84,7 @@ export function Start() {
                       <span className="font-medium" style={{ color: s.farbe ?? undefined }}>
                         {s.name}
                       </span>
-                      {s.aktuell && <span className="text-muted-foreground"> · {s.fest ? s.aktuell.name : t("offen: {0}", s.aktuell.name)}</span>}
+                      {s.aktuell && <span className="text-muted-foreground"> · {t("jetzt: {0}", s.aktuell.name)}</span>}
                     </span>
                     <span className="shrink-0 tabular-nums">{s.gesamt ? `${s.fertig} / ${s.gesamt}` : t("{0} Punkte", s.punkte)}</span>
                   </div>
@@ -100,7 +102,7 @@ export function Start() {
             <h2 className="font-medium">
               {t("Aktive Challenges")} <span className="text-muted-foreground tabular-nums">{aktiv.length}</span>
             </h2>
-            <div className="flex gap-1">
+            <div className={darf("manage.challenges") ? "flex gap-1" : "hidden"}>
               <Button size="sm" variant="ghost" onClick={() => void tu("zufall", { anzahl: 1 })}>
                 <ShuffleIcon /> {t("Zufällige")}
               </Button>
@@ -124,7 +126,13 @@ export function Start() {
                 <li key={c.id} className="flex items-center gap-3 py-1.5 pr-1.5 pl-3 text-sm">
                   <Bild bild={c.bild} className="size-7" />
                   <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                  <Button size="icon" variant="ghost" className="size-10 text-muted-foreground md:size-8" aria-label={t("{0} ausschalten", c.name)} onClick={() => void tu("challenge", { id: c.id, an: false })}>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-10 text-muted-foreground md:size-8"
+                    aria-label={t("{0} ausschalten", c.name)}
+                    onClick={() => void tu("challenge", { id: c.id, an: false })}
+                  >
                     <XIcon />
                   </Button>
                 </li>
@@ -150,7 +158,14 @@ export function Start() {
           )}
         </section>
       </div>
-      <Sicher offen={frage} zu={() => setFrage(false)} titel={t("Runde zurücksetzen?")} text={t("Timer und Fortschritt aller Ziele gehen auf Anfang. Welt, Inventare und Einstellungen bleiben.")} knopf={t("Zurücksetzen")} ja={() => void tu("timer", { aktion: "reset" })} />
+      <Sicher
+        offen={frage}
+        zu={() => setFrage(false)}
+        titel={t("Runde zurücksetzen?")}
+        text={t("Timer und Fortschritt aller Ziele gehen auf Anfang. Welt, Inventare und Einstellungen bleiben.")}
+        knopf={t("Zurücksetzen")}
+        ja={() => void tu("timer", { aktion: "reset" })}
+      />
     </Seite>
   )
 }

@@ -90,7 +90,7 @@ public final class Rules {
         on(m.add(R_KONSEQUENZEN, "tod_ende", "Tod beendet die Challenge", Material.SKELETON_SKULL, "Stirbt jemand, ist die Runde verloren. Bei Battles und Wettrennen gilt das nicht", c -> {
             Setting all = c.choice("wann", "Verloren, wenn", 0, "Einer stirbt", "Alle gestorben sind");
             c.on(PlayerDeathEvent.class, EventPriority.MONITOR, e -> {
-                if (!pl().challenges.goal().deathEnds) return;
+                if (!pl().game.deathEnds()) return;
                 Player p = e.getPlayer();
                 if (all.on()) {
                     List<String> dead = c.state().getStringList("tot");

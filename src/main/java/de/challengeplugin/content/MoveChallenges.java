@@ -138,6 +138,47 @@ public final class MoveChallenges {
             c.always(PlayerRespawnEvent.class, e -> top.remove(e.getPlayer().getUniqueId()));
             c.always(PlayerChangedWorldEvent.class, e -> top.remove(e.getPlayer().getUniqueId()));
         });
+        m.add(BEWEGUNG, "runter_tot", "Runter ist tödlich", Material.CHAINMAIL_BOOTS, "Wer auch nur einen Block tiefer steht als vorher, stirbt", c -> {
+            Setting tol = c.num("toleranz", "Erlaubte Tiefe", 0, 0, 20, 1, " Blöcke");
+            Map<UUID, Double> last = c.map();
+            c.everyPlayer(1, p -> {
+                if (!p.isOnGround()) return;
+                double y = p.getLocation().getY(), o = last.getOrDefault(p.getUniqueId(), y);
+                // Stufen und Teppiche sind kein ganzer Block.
+                if (y <= o - 0.9 - tol.get()) { last.remove(p.getUniqueId()); Util.kill(p, "Nach unten gegangen"); } else if (y > o || y < o - 0.9) last.put(p.getUniqueId(), y); else last.putIfAbsent(p.getUniqueId(), y);
+            });
+            c.always(PlayerRespawnEvent.class, e -> last.remove(e.getPlayer().getUniqueId()));
+            c.always(PlayerTeleportEvent.class, e -> last.remove(e.getPlayer().getUniqueId()));
+        });
+        m.add(BEWEGUNG, "nur_minecart", "Nur im Minecart", Material.MINECART, "Fortbewegen darfst du dich nur im Minecart, zu Fuß gibt es Schaden", c -> {
+            Setting steps = c.num("schritte", "Erlaubte Schritte zu Fuß", 3, 0, 100, 1, " Blöcke");
+            Setting dmg = c.num("schaden", "Schaden pro Schritt", 4, 1, 40, 1, " halbe Herzen");
+            Setting kit = c.bool("paket", "Startpaket mit Minecart und Schienen", true);
+            Map<UUID, Integer> foot = c.map();
+            c.everyPlayer(20, p -> {
+                if (p.getVehicle() instanceof org.bukkit.entity.Minecart) foot.remove(p.getUniqueId());
+                List<String> got = c.state().getStringList("paket");
+                if (!kit.on() || got.contains(p.getUniqueId().toString())) return;
+                got.add(p.getUniqueId().toString());
+                c.state().set("paket", got);
+                Util.give(p, new org.bukkit.inventory.ItemStack(Material.MINECART), new org.bukkit.inventory.ItemStack(Material.RAIL, 64), new org.bukkit.inventory.ItemStack(Material.POWERED_RAIL, 32), new org.bukkit.inventory.ItemStack(Material.REDSTONE_TORCH, 16));
+            });
+            c.onStep(e -> {
+                Player p = e.getPlayer();
+                if (!horizontal(e) || p.isInsideVehicle()) return;
+                int n = foot.merge(p.getUniqueId(), 1, Integer::sum);
+                if (n > steps.get()) Util.hurt(p, dmg.get(), "Zu Fuß gegangen");
+                else p.sendActionBar(Util.mm("<yellow>Noch {0} Schritte zu Fuß", steps.get() - n));
+            });
+        });
+        m.add(BEWEGUNG, "level_teleport", "Level = Teleport", Material.ENCHANTING_TABLE, "Jedes neue Level teleportiert dich an einen zufälligen Ort", c -> {
+            Setting r = c.num("radius", "Radius", 300, 5, 10000, 50, " Blöcke");
+            Triggers.install(Triggers.get("level"), c, () -> 1, p -> Util.randomTeleport(p, r.get()));
+        });
+        m.add(BEWEGUNG, "schaden_teleport", "Schaden = Teleport", Material.CHORUS_FRUIT, "Jeder Treffer teleportiert dich an einen zufälligen Ort", c -> {
+            Setting r = c.num("radius", "Radius", 200, 5, 10000, 50, " Blöcke");
+            Triggers.install(Triggers.get("schaden"), c, () -> 1, p -> Util.randomTeleport(p, r.get()));
+        });
         m.add(BEWEGUNG, "rutschig", "Alles ist rutschig", Material.BLUE_ICE, "Du rutschst auf jedem Boden weiter", c -> c.on(PlayerMoveEvent.class, e -> {
             Player p = e.getPlayer();
             if (!p.isOnGround() || p.isSneaking() || !e.hasChangedPosition()) return;

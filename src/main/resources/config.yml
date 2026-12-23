@@ -41,3 +41,5 @@ web:
   adresse: ""
   # Item-Icons, Mob-Porträts und deutsche Namen einmalig herunterladen und im Plugin-Ordner speichern
   bilder-laden: true
+  # Liste der Erweiterungen, die sich im Browser mit einem Klick installieren lassen; leer = aus
+  paketliste: "https://raw.githubusercontent.com/darktpg/challengeplugin/main/pakete/index.json"

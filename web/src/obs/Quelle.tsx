@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 
 import { hole, type Live } from "@/lib/api"
+import { setzeSprache } from "@/lib/i18n"
 import { Ansicht } from "./Ansicht"
-import type { Design } from "./modell"
+import { auffrischen, type Design } from "./modell"
 
 /** Die Seite, die OBS anzeigt: durchsichtig und ohne Bedienung. */
 export default function Quelle({ schluessel }: { schluessel: string }) {
@@ -20,8 +21,9 @@ export default function Quelle({ schluessel }: { schluessel: string }) {
     const takt = async () => {
       let pause = 500
       try {
-        const d = await hole<{ design: Design; live: Live }>(`obs/${schluessel}`)
-        if (!ende) setDaten(d)
+        const d = await hole<{ design: Design; live: Live; sprache: string }>(`obs/${schluessel}`)
+        setzeSprache(d.sprache)
+        if (!ende) setDaten({ ...d, design: auffrischen(d.design) })
       } catch {
         // Server startet neu: letztes Bild stehen lassen und langsamer weiterprobieren.
         pause = 3000

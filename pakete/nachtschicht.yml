@@ -1,0 +1,45 @@
+api: 1
+id: nachtschicht
+name: Nachtschicht
+version: "1.0"
+autor: darktpg
+
+challenges:
+  lichtscheu:
+    name: Lichtscheu
+    icon: SUNFLOWER
+    beschreibung: Zu viel Sonne macht dich langsam und hungrig
+    kategorie: EFFEKTE
+    ausloeser: sonne
+    menge: 10
+    aktionen:
+      - {typ: langsam, wert: 5}
+      - {typ: hunger, wert: 1}
+  schlaflos:
+    name: Schlaflos
+    icon: RED_BED
+    beschreibung: Wer schlafen will, wird vom Blitz geweckt
+    kategorie: SONSTIGE
+    ausloeser: schlafen
+    aktionen:
+      - {typ: blitz}
+      - {typ: schreck, ziel: alle}
+  nachtangst:
+    name: Angst im Dunkeln
+    icon: COAL_BLOCK
+    beschreibung: Im Dunkeln hörst du Dinge, und manchmal sind sie echt
+    kategorie: ENTITIES
+    ausloeser: dunkel
+    menge: 20
+    aktionen:
+      - {typ: schreck}
+      - {typ: creeper, wert: 1, chance: 30}
+
+sprachen:
+  en:
+    - {de: Lichtscheu, text: Afraid of light}
+    - {de: Zu viel Sonne macht dich langsam und hungrig, text: Too much sun makes you slow and hungry}
+    - {de: Schlaflos, text: Sleepless}
+    - {de: "Wer schlafen will, wird vom Blitz geweckt", text: Whoever tries to sleep is woken by lightning}
+    - {de: Angst im Dunkeln, text: Fear of the dark}
+    - {de: "Im Dunkeln hörst du Dinge, und manchmal sind sie echt", text: "In the dark you hear things, and sometimes they are real"}

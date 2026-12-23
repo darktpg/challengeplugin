@@ -184,6 +184,29 @@ public final class Compat {
         return f;
     }
 
+    private static Method structureAt, blockPosition;
+    private static boolean structureSearched;
+
+    /** Steht der Spieler in einem dieser Bauwerke? */
+    public static boolean inStructure(Player p, List<org.bukkit.generator.structure.Structure> list) {
+        if (!structureSearched) {
+            structureSearched = true;
+            for (Method m : World.class.getMethods()) if (m.getName().equals("hasStructureAt") && m.getParameterCount() == 2) structureAt = m;
+            if (structureAt != null) blockPosition = method(structureAt.getParameterTypes()[0], "block", Location.class);
+        }
+        Location l = p.getLocation();
+        if (structureAt != null && blockPosition != null) {
+            Object pos = call(blockPosition, null, l);
+            return list.stream().anyMatch(s -> (boolean) call(structureAt, p.getWorld(), pos, s));
+        }
+        // Ältere Versionen kennen nur die Suche nach dem nächsten Bauwerk: nah genug am Mittelpunkt zählt.
+        for (var s : list) {
+            var r = p.getWorld().locateNearestStructure(l, s, 1, false);
+            if (r != null && Math.hypot(r.getLocation().getX() - l.getX(), r.getLocation().getZ() - l.getZ()) <= 40) return true;
+        }
+        return false;
+    }
+
     // ---- Items ----
 
     private static final Method GLINT = method(ItemMeta.class, "setEnchantmentGlintOverride", Boolean.class), STACK = method(ItemMeta.class, "setMaxStackSize", Integer.class);

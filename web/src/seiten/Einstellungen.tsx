@@ -15,7 +15,7 @@ const SPRACHEN: Record<string, string> = { de: "Deutsch", en: "English", fr: "Fr
 const BOSSBAR = { YELLOW: "Gelb", RED: "Rot", GREEN: "Grün", BLUE: "Blau", PURPLE: "Lila", PINK: "Pink", WHITE: "Weiß" }
 
 export function Einstellungen() {
-  const { alles, tu } = useDaten()
+  const { alles, tu, darf } = useDaten()
   const { theme, setTheme } = useTheme()
   const [farben, setFarben] = useState<TimerFarben>(alles.timer)
   const [link, setLink] = useState("")
@@ -32,7 +32,7 @@ export function Einstellungen() {
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5">
           <h2 className="font-medium">{t("Allgemein")}</h2>
-          <div className="grid gap-2">
+          <div className={darf("manage.config") ? "grid gap-2" : "hidden"}>
             <Label>{t("Sprache")}</Label>
             <Auswahl label={t("Sprache")} wert={alles.sprache} optionen={alles.sprachen.map((s) => ({ value: s, label: SPRACHEN[s] ?? s }))} onWert={(id) => void tu("sprache", { id })} />
           </div>
@@ -73,7 +73,7 @@ export function Einstellungen() {
           </div>
         </section>
 
-        <section className="flex flex-col gap-4 rounded-2xl border bg-card p-5 lg:col-span-2">
+        <section className={darf("manage.config") ? "flex flex-col gap-4 rounded-2xl border bg-card p-5 lg:col-span-2" : "hidden"}>
           <h2 className="font-medium">{t("Timer im Spiel")}</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div className="grid gap-2">

@@ -1,0 +1,40 @@
+{
+  "pakete": [
+    {
+      "api": 1,
+      "id": "gluecksritter",
+      "name": "Glücksritter",
+      "beschreibung": "Drei Challenges rund ums Glück: seltene Geschenke beim Abbauen, riskantes Essen und Handel mit Nebenwirkungen.",
+      "autor": "darktpg",
+      "version": "1.0",
+      "datei": "gluecksritter.yml",
+      "url": "https://raw.githubusercontent.com/darktpg/challengeplugin/main/pakete/gluecksritter.yml",
+      "sha256": "24109d8c2e351f2cf9d586da0b8ba58a1d45b8777111f64cc2906710877672b2",
+      "seite": ""
+    },
+    {
+      "api": 1,
+      "id": "kettenreaktion",
+      "name": "Kettenreaktion",
+      "beschreibung": "Drei Challenges, bei denen deine Taten die anderen treffen: Springen, Sammeln und langes Graben haben Folgen.",
+      "autor": "darktpg",
+      "version": "1.0",
+      "datei": "kettenreaktion.yml",
+      "url": "https://raw.githubusercontent.com/darktpg/challengeplugin/main/pakete/kettenreaktion.yml",
+      "sha256": "ff9e480faaf8b93030bd97e49c11e92076656bc0f4a5442c20bd438a90ef39bc",
+      "seite": ""
+    },
+    {
+      "api": 1,
+      "id": "nachtschicht",
+      "name": "Nachtschicht",
+      "beschreibung": "Drei Challenges für lange Nächte: Sonne schwächt dich, Betten sind gefährlich und im Dunkeln bist du nicht allein.",
+      "autor": "darktpg",
+      "version": "1.0",
+      "datei": "nachtschicht.yml",
+      "url": "https://raw.githubusercontent.com/darktpg/challengeplugin/main/pakete/nachtschicht.yml",
+      "sha256": "8d327d7bf0416bf6ac3d5ae63cb885a4f333c7fae3cc5e5a0c84ac7cb1d6eadb",
+      "seite": ""
+    }
+  ]
+}

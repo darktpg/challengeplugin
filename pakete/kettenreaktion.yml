@@ -1,0 +1,44 @@
+api: 1
+id: kettenreaktion
+name: Kettenreaktion
+version: "1.0"
+autor: darktpg
+
+challenges:
+  stolperstein:
+    name: Stolperstein
+    icon: TRIPWIRE_HOOK
+    beschreibung: Jeder zehnte Sprung schubst alle anderen weg
+    kategorie: BEWEGUNG
+    ausloeser: springen
+    menge: 10
+    aktionen:
+      - {typ: schubsen, wert: 6, ziel: andere}
+  sammelwut:
+    name: Sammelwut
+    icon: HOPPER
+    beschreibung: Alle 25 aufgehobenen Items verliert ein zufälliger Spieler eins
+    kategorie: INVENTAR
+    ausloeser: aufheben
+    menge: 25
+    aktionen:
+      - {typ: itemweg, wert: 1, ziel: zufall}
+  rache:
+    name: Rache der Tiefe
+    icon: DEEPSLATE
+    beschreibung: Wer lange unter Y=0 bleibt, bekommt Besuch
+    kategorie: ENTITIES
+    ausloeser: tief
+    menge: 45
+    aktionen:
+      - {typ: monster, wert: 2}
+      - {typ: blindheit, wert: 4}
+
+sprachen:
+  en:
+    - {de: Stolperstein, text: Stumbling block}
+    - {de: Jeder zehnte Sprung schubst alle anderen weg, text: Every tenth jump pushes everyone else away}
+    - {de: Sammelwut, text: Collecting craze}
+    - {de: Alle 25 aufgehobenen Items verliert ein zufälliger Spieler eins, text: Every 25 picked up items a random player loses one}
+    - {de: Rache der Tiefe, text: Revenge of the deep}
+    - {de: "Wer lange unter Y=0 bleibt, bekommt Besuch", text: Whoever stays below Y=0 for long gets visitors}

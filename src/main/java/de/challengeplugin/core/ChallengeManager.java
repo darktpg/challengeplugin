@@ -92,10 +92,16 @@ public final class ChallengeManager {
             return;
         }
         if (on == c.enabled()) return;
+        quiet(c, on);
+        Util.say(on ? "<white>{0}</white> ist jetzt <green>an</green>." : "<white>{0}</white> ist jetzt <red>aus</red>.", c.name());
+    }
+
+    /** Schaltet ohne Chatmeldung. */
+    void quiet(Challenge c, boolean on) {
+        if (on == c.enabled()) return;
         plugin.store.settings.set("challenges." + c.id + ".an", on);
         if (on) safeEnable(c);
         else c.disable();
-        Util.say(on ? "<white>{0}</white> ist jetzt <green>an</green>." : "<white>{0}</white> ist jetzt <red>aus</red>.", c.name());
     }
 
     public void select(Goal g) {

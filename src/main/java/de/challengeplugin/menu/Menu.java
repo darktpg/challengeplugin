@@ -1,6 +1,7 @@
 package de.challengeplugin.menu;
 
 import de.challengeplugin.core.Compat;
+import de.challengeplugin.core.Perm;
 import de.challengeplugin.core.Util;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -68,9 +69,8 @@ public abstract class Menu implements InventoryHolder {
         if (page < pages - 1) set(50, item(Material.SPECTRAL_ARROW, Util.plain("<yellow>Seite {0} »", page + 2)), c -> { page++; refresh(); });
     }
 
-    protected boolean admin() {
-        if (player.hasPermission("challenges.admin")) return true;
-        Util.tell(player, "<red>Dafür brauchst du das Recht <white>challenges.admin</white>.");
+    protected boolean may(String right) {
+        if (Perm.check(player, right)) return true;
         Util.sound(player, Sound.ENTITY_VILLAGER_NO, 1);
         return false;
     }
