@@ -49,7 +49,8 @@ public final class Packages {
     /** Nicht auf dem Hauptthread aufrufen. Das Ergebnis gilt fünf Minuten. */
     public synchronized List<Entry> list() throws IOException {
         if (System.currentTimeMillis() - loaded < 300_000) return cache;
-        String url = plugin.getConfig().getString("web.paketliste", "");
+        // Ohne eigenen Standardwert, damit bei alten config.yml der Wert aus der Jar gilt.
+        String url = plugin.getConfig().getString("web.paketliste");
         if (url == null || url.isBlank()) return List.of();
         List<Entry> l = new ArrayList<>();
         try {
