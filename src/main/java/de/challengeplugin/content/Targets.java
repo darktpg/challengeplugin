@@ -134,7 +134,7 @@ public final class Targets {
             case HOEHE -> p.getLocation().getBlockY() == Integer.parseInt(t.key);
             case KOORDINATEN -> {
                 String[] s = t.key.split(",");
-                yield p.getWorld().getName().equals(s[0]) && Math.abs(p.getX() - Integer.parseInt(s[1])) <= 5 && Math.abs(p.getZ() - Integer.parseInt(s[2])) <= 5;
+                yield p.getWorld().getName().equals(s[0]) && Math.abs(p.getLocation().getX() - Integer.parseInt(s[1])) <= 5 && Math.abs(p.getLocation().getZ() - Integer.parseInt(s[2])) <= 5;
             }
             case ADVANCEMENT -> t.advancement() != null && p.getAdvancementProgress(t.advancement()).isDone();
             default -> false;

@@ -68,7 +68,7 @@ public final class MoveChallenges {
                     if (s[0] != 2 || s[2] - s[1] < 2) continue;
                     Location o = pos.putIfAbsent(p.getUniqueId(), p.getLocation());
                     if (o == null) continue;
-                    if (o.getWorld() == p.getWorld() && Math.hypot(o.getX() - p.getX(), o.getZ() - p.getZ()) < 0.3) continue;
+                    if (o.getWorld() == p.getWorld() && Math.hypot(o.getX() - p.getLocation().getX(), o.getZ() - p.getLocation().getZ()) < 0.3) continue;
                     pos.put(p.getUniqueId(), p.getLocation());
                     if (dmg.on()) Util.hurt(p, 10, "Bei Rot gelaufen");
                     else Util.kill(p, "Bei Rot gelaufen");
@@ -150,7 +150,7 @@ public final class MoveChallenges {
         m.add(BEWEGUNG, "kein_wasser", "Wasserscheu", Material.WATER_BUCKET, "Wasser zu berühren ist tödlich, auch Regen tut weh", c -> c.everyPlayer(10, p -> { if (p.isInWater()) Util.kill(p, "Wasser berührt"); else if (p.isInRain()) Util.hurt(p, 1, "Im Regen gestanden"); }));
         m.add(BEWEGUNG, "hoehenangst", "Höhenlimit", Material.FEATHER, "Außerhalb des erlaubten Höhenbereichs bekommst du Schaden", c -> {
             Setting lo = c.num("min", "Tiefster Punkt", 50, -64, 320, 5, ""), hi = c.num("max", "Höchster Punkt", 100, -64, 320, 5, "");
-            c.everyPlayer(20, p -> { if (p.getY() < lo.get() || p.getY() > hi.get()) { p.sendActionBar(Util.mm("<red>Erlaubt ist nur Y {0} bis {1}", lo.get(), hi.get())); Util.hurt(p, 2, "Den Höhenbereich verlassen"); } });
+            c.everyPlayer(20, p -> { if (p.getLocation().getY() < lo.get() || p.getLocation().getY() > hi.get()) { p.sendActionBar(Util.mm("<red>Erlaubt ist nur Y {0} bis {1}", lo.get(), hi.get())); Util.hurt(p, 2, "Den Höhenbereich verlassen"); } });
         });
         m.add(BEWEGUNG, "drehverbot", "Schwindel", Material.RECOVERY_COMPASS, "Wer sich zu schnell umschaut, dem wird schlecht", c -> {
             Setting max = c.num("grenze", "Drehung pro Sekunde", 270, 45, 2000, 45, "°");
@@ -171,7 +171,7 @@ public final class MoveChallenges {
             c.every(2, () -> {
                 if (s[0] < 0) return;
                 for (Player p : c.players()) {
-                    if (s[0] == 1 && p.isSneaking() || s[0] == 3 && p.getPitch() < -70 || s[0] == 4 && p.getPitch() > 70) ok.add(p.getUniqueId());
+                    if (s[0] == 1 && p.isSneaking() || s[0] == 3 && p.getLocation().getPitch() < -70 || s[0] == 4 && p.getLocation().getPitch() > 70) ok.add(p.getUniqueId());
                     c.bar(p, Util.mm("<gold>{0}", Lang.t(cmd[s[0]])), s[1] / (time.get() * 10.0), ok.contains(p.getUniqueId()) ? BossBar.Color.GREEN : BossBar.Color.RED);
                 }
                 if (--s[1] > 0) return;

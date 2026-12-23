@@ -57,7 +57,7 @@ public final class WorldChallenges {
                 Util.later(delay.get() * 20, () -> { if (c.enabled()) c.plugin.queue.add(c, () -> {
                     if (!w.isChunkLoaded(x >> 4, z >> 4)) return true;
                     // Wer gerade in der Säule steht, wird nicht eingemauert.
-                    for (Player p : w.getPlayers()) if (p.getGameMode() != GameMode.SPECTATOR && p.getBoundingBox().overlaps(new Vector(x, p.getY() - 1, z), new Vector(x + 1, p.getY() + 3, z + 1))) return false;
+                    for (Player p : w.getPlayers()) if (p.getGameMode() != GameMode.SPECTATOR && p.getBoundingBox().overlaps(new Vector(x, p.getLocation().getY() - 1, z), new Vector(x + 1, p.getLocation().getY() + 3, z + 1))) return false;
                     for (int y = w.getMinHeight(); y < w.getMaxHeight(); y++) set(w.getBlockAt(x, y, z), Material.BEDROCK);
                     return true;
                 }); });
@@ -303,7 +303,7 @@ public final class WorldChallenges {
                 left[0]--;
                 for (Player p : c.players()) {
                     Util.sound(p, Sound.ENTITY_GENERIC_EXPLODE, 0.5f);
-                    p.playHurtAnimation(Util.rnd(0, 359));
+                    Compat.hurtAnimation(p, Util.rnd(0, 359));
                     if (p.isOnGround()) p.setVelocity(new Vector(Util.rnd(-0.2, 0.2), 0.15, Util.rnd(-0.2, 0.2)));
                     for (int i = 0; i < 8; i++) {
                         Block b = top(p.getWorld(), p.getLocation().getBlockX() + Util.rnd(-10, 10), p.getLocation().getBlockZ() + Util.rnd(-10, 10), p.getLocation().getBlockY());

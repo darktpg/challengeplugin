@@ -308,9 +308,9 @@ public final class Goals {
         check("ziel_level50", "Level 50", Material.EXPERIENCE_BOTTLE, "Wer zuerst Level 50 erreicht, gewinnt", p -> p.getLevel() >= 50);
         check("ziel_vollnetherit", "Volle Netherit-Rüstung", Material.NETHERITE_CHESTPLATE, "Wer zuerst eine komplette Netherit-Rüstung trägt, gewinnt",
                 p -> Arrays.stream(p.getInventory().getArmorContents()).allMatch(i -> !Util.empty(i) && i.getType().name().startsWith("NETHERITE_")));
-        check("ziel_himmel", "Bis zur Bauhöhe", Material.SCAFFOLDING, "Wer zuerst die Bauhöhe der Welt erreicht, gewinnt", p -> p.getY() >= p.getWorld().getMaxHeight() - 1);
+        check("ziel_himmel", "Bis zur Bauhöhe", Material.SCAFFOLDING, "Wer zuerst die Bauhöhe der Welt erreicht, gewinnt", p -> p.getLocation().getY() >= p.getWorld().getMaxHeight() - 1);
         check("ziel_10km", "10 Kilometer entfernt", Material.COMPASS, "Wer zuerst 10.000 Blöcke vom Spawn weg ist, gewinnt",
-                p -> p.getWorld() == pl().worlds.spawn().getWorld() && Math.hypot(p.getX() - pl().worlds.spawn().getX(), p.getZ() - pl().worlds.spawn().getZ()) >= 10_000);
+                p -> p.getWorld() == pl().worlds.spawn().getWorld() && Math.hypot(p.getLocation().getX() - pl().worlds.spawn().getX(), p.getLocation().getZ() - pl().worlds.spawn().getZ()) >= 10_000);
         single("ziel_heilung", "Dorfbewohner heilen", Material.GOLDEN_APPLE, "Wer zuerst einen Zombie-Dorfbewohner heilt, gewinnt", (g, win) -> g.on(PlayerAdvancementDoneEvent.class,
                 e -> { if (e.getAdvancement().getKey().getKey().equals("story/cure_zombie_villager")) win.accept(e.getPlayer()); }));
         itemGoal(Group.SCHNELL, "ziel_wolle", "Alle Wollfarben", Material.MAGENTA_WOOL, "Alle 16 Farben Wolle sammeln", true, () -> matching(".*_WOOL"));

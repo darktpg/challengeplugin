@@ -1,11 +1,15 @@
 # Änderungen
 
+## 1.0.1
+
+- Unterstützt jetzt auch Minecraft 1.20 und 26.3
+
 ## 1.0.0
 
 Erste Veröffentlichung.
 
 **Im Spiel**
-- Über 230 Challenges in elf Kategorien, alle kombinierbar und live umschaltbar
+- Über 250 Challenges in elf Kategorien, alle kombinierbar und live umschaltbar
 - 72 Ziele, darunter Alle Mobs, Alle Items, Wettrennen, Punkteziele und Last Man Standing
 - Zehn Force Battles mit Jokern und Teams, dazu Bingo
 - Über 60 Regeln: CutClean, Timber, Rucksack, geteilte Herzen, 1.8 PvP und mehr

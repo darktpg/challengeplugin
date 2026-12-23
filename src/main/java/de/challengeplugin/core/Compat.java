@@ -126,6 +126,14 @@ public final class Compat {
         }
     }
 
+    public static void clearEffects(Player p) { p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType())); }
+
+    private static final Method HURT = method(Player.class, "playHurtAnimation", float.class), CANCEL_DROP = method(org.bukkit.entity.FallingBlock.class, "setCancelDrop", boolean.class);
+
+    public static void hurtAnimation(Player p, float yaw) { if (HURT != null) call(HURT, p, yaw); }
+
+    public static void cancelDrop(org.bukkit.entity.FallingBlock f) { if (CANCEL_DROP != null) call(CANCEL_DROP, f, true); }
+
     public static double maxHealth(LivingEntity e) {
         var a = e.getAttribute(MAX_HEALTH);
         return a == null ? 20 : a.getValue();

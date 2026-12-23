@@ -121,7 +121,7 @@ public final class Triggers {
         });
         add("schwimmen", "Tauchen (pro Sekunde)", "fürs Tauchen", Material.TURTLE_HELMET, 1, (c, f) -> second(c, Player::isUnderWater, f));
         add("klettern", "Klettern (pro Sekunde)", "fürs Klettern", Material.LADDER, 1, (c, f) -> second(c, Player::isClimbing, f));
-        add("tief", "Unter Y=0 (pro Sekunde)", "unter Y=0", Material.DEEPSLATE, 5, (c, f) -> second(c, p -> p.getY() < 0, f));
+        add("tief", "Unter Y=0 (pro Sekunde)", "unter Y=0", Material.DEEPSLATE, 5, (c, f) -> second(c, p -> p.getLocation().getY() < 0, f));
         add("zeit", "Spielzeit (pro Sekunde)", "mit der Zeit", Material.CLOCK, 60, (c, f) -> second(c, p -> true, f));
         add("rechtsklick", "Rechtsklick", "für Rechtsklicks", Material.LEVER, 1, (c, f) -> c.on(PlayerInteractEvent.class, e -> { if (e.getAction().isRightClick() && e.getHand() == org.bukkit.inventory.EquipmentSlot.HAND) f.accept(e.getPlayer()); }));
         add("schiessen", "Pfeil schießen", "fürs Schießen", Material.BOW, 1, (c, f) -> c.on(EntityShootBowEvent.class, e -> { if (e.getEntity() instanceof Player p && c.active(p)) f.accept(p); }));

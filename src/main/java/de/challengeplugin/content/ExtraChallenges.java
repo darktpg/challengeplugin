@@ -77,7 +77,7 @@ public final class ExtraChallenges {
 
         @Override protected void tick() {
             // Schaden meldet sich über das Schaden-Event; ruhig unten angekommen heißt geschafft.
-            if (ticks > 20 && p.getY() < base.getY() + 3 && Math.abs(p.getVelocity().getY()) < 0.3) { if (++landed > 15) finish(true); } else landed = 0;
+            if (ticks > 20 && p.getLocation().getY() < base.getY() + 3 && Math.abs(p.getVelocity().getY()) < 0.3) { if (++landed > 15) finish(true); } else landed = 0;
         }
 
         @Override protected boolean canBuild() { return true; }
@@ -115,7 +115,7 @@ public final class ExtraChallenges {
         }
 
         @Override protected void tick() {
-            if (p.getY() < Math.min(next.getY(), path.getLast().getY()) - 4) { finish(false); return; }
+            if (p.getLocation().getY() < Math.min(next.getY(), path.getLast().getY()) - 4) { finish(false); return; }
             if (!p.isOnGround() || !Util.ground(p).equals(next)) return;
             path.add(next);
             if (path.size() > 3) block(path.poll(), Material.AIR);
@@ -136,7 +136,7 @@ public final class ExtraChallenges {
         }
 
         @Override protected void tick() {
-            if (p.getY() < base.getY() - 3) { finish(false); return; }
+            if (p.getLocation().getY() < base.getY() - 3) { finish(false); return; }
             if (ticks < 40 || !p.isOnGround()) return;
             for (double x : new double[]{-0.3, 0.3}) for (double z : new double[]{-0.3, 0.3}) {
                 Block b = p.getLocation().add(x, -0.2, z).getBlock();
@@ -274,7 +274,7 @@ public final class ExtraChallenges {
         }
 
         @Override protected void tick() {
-            if (p.getY() < base.getY() - 3) { finish(false); return; }
+            if (p.getLocation().getY() < base.getY() - 3) { finish(false); return; }
             if (--phase == 0) floor.forEach((b, m) -> { if (m != want) b.setType(Material.AIR, false); });
             else if (phase == -40) { if (++round >= rounds) finish(true); else fill(); }
         }

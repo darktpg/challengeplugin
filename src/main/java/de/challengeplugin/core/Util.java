@@ -105,7 +105,7 @@ public final class Util {
         for (ItemStack rest : p.getInventory().addItem(items).values()) p.getWorld().dropItemNaturally(p.getLocation(), rest);
     }
 
-    public static boolean empty(ItemStack i) { return i == null || i.isEmpty(); }
+    public static boolean empty(ItemStack i) { return i == null || i.getType().isAir() || i.getAmount() <= 0; }
 
     /** Alles, was ein Spieler gerade besitzt, inklusive Rüstung, Zweithand und Cursor. */
     public static List<ItemStack> items(Player p) {

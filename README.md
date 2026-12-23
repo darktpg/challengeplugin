@@ -2,9 +2,9 @@
 
 [![Build](https://github.com/darktpg/challengeplugin/actions/workflows/build.yml/badge.svg)](https://github.com/darktpg/challengeplugin/actions/workflows/build.yml)
 [![Download](https://img.shields.io/github/v/release/darktpg/challengeplugin?label=Download)](https://github.com/darktpg/challengeplugin/releases/latest)
-![Paper](https://img.shields.io/badge/Paper-1.20.1%20bis%2026.2-blue)
+![Paper](https://img.shields.io/badge/Paper-1.20%20bis%2026.3-blue)
 
-Minecraft-Challenges für Paper: über 230 Challenges, 72 Ziele, Force Battles, Randomizer und ein Timer. Alles lässt sich im Spiel mit `/challenges` oder im Browser einstellen und live umschalten. Dazu gibt es einen Designer für OBS-Quellen.
+Minecraft-Challenges für Paper: über 250 Challenges, 72 Ziele, Force Battles, Randomizer und ein Timer. Alles lässt sich im Spiel mit `/challenges` oder im Browser einstellen und live umschalten. Dazu gibt es einen Designer für OBS-Quellen.
 
 ![Dashboard mit Timer, Ziel und aktiven Challenges](docs/dashboard.png)
 
@@ -16,7 +16,7 @@ Minecraft-Challenges für Paper: über 230 Challenges, 72 Ziele, Force Battles, 
 2. Beitreten, Operator werden und `/challenges` eingeben.
 3. `/timer start` startet die Runde. Challenges wirken nur, solange der Timer läuft.
 
-Unterstützt wird Paper von Minecraft 1.20.1 bis 26.2. Die Unterstützung für 1.20 und 26.3 folgt. Spigot ohne Paper funktioniert nicht. Es gilt die Java-Version, die Paper für die jeweilige Minecraft-Version verlangt (17, 21 oder 25).
+Unterstützt wird Paper von Minecraft 1.20 bis 26.3. Spigot ohne Paper funktioniert nicht. Es gilt die Java-Version, die Paper für die jeweilige Minecraft-Version verlangt (17, 21 oder 25).
 
 Ein paar Challenges brauchen Funktionen, die ältere Minecraft-Versionen nicht haben, zum Beispiel veränderte Spielergrößen vor 1.20.5. Dort tauchen sie nicht im Menü auf; die Konsole nennt sie beim Start.
 

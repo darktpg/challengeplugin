@@ -49,7 +49,7 @@ public final class EffectChallenges {
         linked(m, "effekt_je_block", "Effekt je Block", Material.GRASS_BLOCK, "Jede Blockart unter deinen Füßen hat ihren eigenen Effekt", p -> { Material x = Util.ground(p).getType(); return x.isAir() ? null : x.name(); });
         linked(m, "effekt_je_biom", "Effekt je Biom", Material.CHERRY_SAPLING, "Jedes Biom hat seinen eigenen Effekt", p -> p.getLocation().getBlock().getBiome().getKey().toString());
         linked(m, "effekt_je_hoehe", "Effekt je Höhe", Material.FEATHER, "Alle zehn Höhenblöcke wechselt der Effekt", p -> "y" + Math.floorDiv(p.getLocation().getBlockY(), 10));
-        linked(m, "effekt_je_item", "Effekt je Item", Material.STICK, "Das Item in deiner Hand bestimmt deinen Effekt", p -> p.getInventory().getItemInMainHand().isEmpty() ? null : p.getInventory().getItemInMainHand().getType().name());
+        linked(m, "effekt_je_item", "Effekt je Item", Material.STICK, "Das Item in deiner Hand bestimmt deinen Effekt", p -> Util.empty(p.getInventory().getItemInMainHand()) ? null : p.getInventory().getItemInMainHand().getType().name());
         m.add(EFFEKTE, "effekt_je_mob", "Effekt je Mob", Material.ZOMBIE_HEAD, "Jede Mobart gibt dir beim Kampf ihren eigenen Effekt", c -> {
             Setting dur = c.num("dauer", "Dauer", 15, 1, 600, 5, " s");
             c.on(EntityDamageByEntityEvent.class, EventPriority.MONITOR, e -> {

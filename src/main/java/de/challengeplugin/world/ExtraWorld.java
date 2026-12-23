@@ -120,7 +120,7 @@ public final class ExtraWorld implements Listener {
         p.closeInventory();
         p.getInventory().clear();
         p.setItemOnCursor(null);
-        p.clearActivePotionEffects();
+        Compat.clearEffects(p);
         p.setFireTicks(0);
         p.setHealth(Compat.maxHealth(p));
         p.setFoodLevel(20);
@@ -141,7 +141,7 @@ public final class ExtraWorld implements Listener {
         for (Game g : List.copyOf(games.values())) {
             g.ticks++;
             if (g.p.isDead() || g.p.getWorld() != g.w) { finish(g, false); continue; }
-            if (g.p.getY() < Y - 30) { finish(g, false); continue; }
+            if (g.p.getLocation().getY() < Y - 30) { finish(g, false); continue; }
             if (g.ticks >= g.limit) { finish(g, g.timeoutWins); continue; }
             if (g.ticks % 5 == 1) {
                 float f = 1 - (float) g.ticks / g.limit;
@@ -214,7 +214,7 @@ public final class ExtraWorld implements Listener {
         p.setVelocity(new Vector());
         p.setFallDistance(0);
         p.teleport(to);
-        p.clearActivePotionEffects();
+        Compat.clearEffects(p);
         ItemStack[] items = Compat.unpack(y.getString("items", ""));
         p.getInventory().setContents(items);
         p.setItemOnCursor(null);

@@ -141,7 +141,7 @@ public final class Actions {
             x.setMaxDamage(40);
             x.setDropItem(false);
             // Der Amboss soll die Landschaft nicht vollmüllen.
-            x.setCancelDrop(true);
+            Compat.cancelDrop(x);
         });
     }
 }
