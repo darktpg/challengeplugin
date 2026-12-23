@@ -1,0 +1,42 @@
+# Beispiel-Erweiterung ohne Programmieren.
+# Zum Aktivieren in "beispiel.yml" umbenennen und /challenges reload eingeben.
+# Alle Auslöser und Aktionen listet im Spiel: /challenges bausteine
+
+api: 1
+id: beispiel            # nur a-z und 0-9, muss einmalig sein
+name: Beispielpaket
+version: "1.0"
+autor: Du
+
+challenges:
+  heisser_boden:
+    name: Heißer Sprung
+    icon: BLAZE_POWDER
+    beschreibung: Jeder dritte Sprung zündet dich an und wirft dich hoch
+    kategorie: BEWEGUNG
+    ausloeser: springen     # auch eine Liste ist erlaubt: [springen, schleichen]
+    menge: 3                # jedes dritte Mal
+    chance: 100             # Prozent
+    aktionen:
+      - typ: feuer
+        wert: 3
+      - typ: hochwerfen
+        wert: 6
+        chance: 50
+
+  gemeinsames_leid:
+    name: Gemeinsames Leid
+    icon: SKELETON_SKULL
+    beschreibung: Wer einen Mob tötet, schadet einem zufälligen Spieler
+    kategorie: SCHADEN
+    ausloeser: toeten
+    aktionen:
+      - typ: schaden
+        wert: 4
+        ziel: zufall        # ausloeser, alle, andere oder zufall
+
+# Optional: Übersetzungen deiner Texte
+sprachen:
+  en:
+    - de: Heißer Sprung
+      text: Hot jump

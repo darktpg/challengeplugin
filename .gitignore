@@ -1,0 +1,14 @@
+# Build
+build/
+.gradle/
+run/
+
+# Editoren
+.idea/
+*.iml
+
+# Lokale Notizen
+/*.md
+!/README.md
+!/ERWEITERUNGEN.md
+!/CHANGELOG.md

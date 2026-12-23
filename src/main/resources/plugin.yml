@@ -1,0 +1,40 @@
+name: ChallengePlugin
+version: '${version}'
+main: de.challengeplugin.ChallengePlugin
+api-version: '1.20'
+description: Challenges, Randomizer, Force Battles, Ziele und Timer - alles per /challenges
+load: POSTWORLD
+commands:
+  challenges:
+    description: Öffnet das Challenge-Menü
+    aliases: [challenge, ch]
+    usage: /challenges
+  timer:
+    description: Steuert den Timer
+    usage: /timer <start|pause|resume|reset|set|up|down>
+  goal:
+    description: Zeigt den Fortschritt des aktuellen Ziels
+    aliases: [ziel, progress, result]
+    usage: /goal
+  joker:
+    description: Setzt im Force Battle einen Joker ein
+    usage: /joker
+  skip:
+    description: Überspringt das aktuelle Ziel (Admin)
+    usage: /skip [Spieler]
+  backpack:
+    description: Öffnet den Rucksack
+    aliases: [bp, rucksack]
+    usage: /backpack
+  teams:
+    description: Öffnet die Teamauswahl
+    aliases: [team]
+    usage: /teams
+  position:
+    description: Speichert und zeigt Positionen
+    aliases: [pos]
+    usage: /position [Name]
+permissions:
+  challenges.admin:
+    description: Challenges, Ziele, Timer und Einstellungen ändern
+    default: op

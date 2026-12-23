@@ -1,0 +1,43 @@
+# ChallengePlugin
+# Alles Weitere stellst du im Spiel über /challenges ein.
+
+# Sprache: de, en oder der Name einer eigenen Datei im Ordner "sprachen" (z. B. fr für sprachen/fr.yml).
+# Auch im Spiel umschaltbar: /challenges sprache <kürzel>
+sprache: de
+
+timer:
+  # MiniMessage-Farben, siehe https://docs.papermc.io/adventure/minimessage/format/
+  farbe-laufend: "<gradient:#ffd54f:#ff8f00><bold>"
+  farbe-pausiert: "<gray><italic>"
+  text-pausiert: "Timer pausiert"
+  # Bossbar-Farbe: PINK, BLUE, RED, GREEN, YELLOW, PURPLE, WHITE
+  bossbar-farbe: YELLOW
+
+# Wo Einstellungen und eigene Challenges liegen: file, mysql oder mongodb.
+# Timer-Stand und Fortschritt gehören zur Welt und bleiben immer lokal in state.yml.
+# Änderungen in diesem Abschnitt brauchen einen Neustart.
+speicher:
+  typ: file
+  # Server mit demselben Profil teilen sich die Einstellungen.
+  profil: default
+  mysql:
+    host: localhost
+    port: 3306
+    datenbank: challenges
+    benutzer: root
+    passwort: ""
+  mongodb:
+    uri: "mongodb://localhost:27017"
+    datenbank: challenges
+
+# Weboberfläche und OBS-Quellen. Anmelden: im Spiel /challenges web eingeben und den Link öffnen.
+web:
+  aktiv: true
+  # Bevorzugter Port. Ist er belegt, wird der nächste freie genommen und gemerkt.
+  port: 8100
+  # 0.0.0.0 = im ganzen Netzwerk erreichbar (z. B. vom Handy), 127.0.0.1 = nur auf diesem Rechner
+  bind: 0.0.0.0
+  # Adresse für die angezeigten Links; leer = automatisch die Adresse im Heimnetz
+  adresse: ""
+  # Item-Icons, Mob-Porträts und deutsche Namen einmalig herunterladen und im Plugin-Ordner speichern
+  bilder-laden: true
