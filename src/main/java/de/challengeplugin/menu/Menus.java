@@ -193,7 +193,7 @@ public final class Menus {
                 set(slot, glow(item(g.icon, name("<gold><bold>", g.title), Util.mm("<gray>{0} Ziele", pl().challenges.goals(g).size()), cur.group == g ? Util.mm("<green>Aktiv: {0}", cur.name()) : Component.empty()), cur.group == g), k -> new GoalList(player, g).open());
                 slot++;
             }
-            set(16, item(Material.WRITTEN_BOOK, Util.mm("<yellow>Fortschritt"), Util.mm("<gray>Wie /goal")), k -> new Entries(player).open());
+            set(16, item(Material.WRITTEN_BOOK, Util.mm("<yellow>Übersicht"), Util.mm("<gray>Wie /overview")), k -> new Entries(player).open());
             back(18, () -> new Main(player).open());
         }
     }
@@ -217,8 +217,9 @@ public final class Menus {
 
     /** /goal: alle Einträge und wer sie schon hat. */
     public static final class Entries extends Menu {
-        private final List<Goal.Entry> entries;
+        private List<Goal.Entry> entries;
         private final boolean bingo;
+        private int filter;
 
         public Entries(Player p) {
             super(p, 6, Util.mm("<dark_gray>{0}", pl().challenges.goal().name()));
@@ -228,8 +229,15 @@ public final class Menus {
 
         @Override protected void draw() {
             Goal g = pl().challenges.goal();
-            if (bingo) for (int i = 0; i < 25; i++) set(i / 5 * 9 + 2 + i % 5, entry(entries.get(i)), null);
-            else list(entries, (slot, e) -> set(slot, entry(e), null));
+            entries = g.entries.get();
+            if (bingo && entries.size() == 25) for (int i = 0; i < 25; i++) set(i / 5 * 9 + 2 + i % 5, entry(entries.get(i)), null);
+            else {
+                list(entries.stream().filter(e -> filter == 0 || filter == 1 == !e.who().isEmpty()).toList(), (slot, e) -> set(slot, entry(e), null));
+                String[] names = {"Alles", "Geschafft", "Offen"};
+                set(46, item(Material.HOPPER, Util.mm("<yellow>Anzeigen: <white>{0}", Lang.t(names[filter])), Util.mm("<gray>Klick: Alles, Geschafft, Offen")), k -> { filter = (filter + 1) % 3; page = 0; refresh(); });
+            }
+            Setting mode = g.options == null ? null : g.settings.stream().filter(s -> s.key.equals("reihenfolge")).findFirst().orElse(null);
+            if (mode != null) set(52, item(mode.on() ? Material.COMPASS : Material.FEATHER, Util.mm("<yellow>Modus umschalten"), Util.mm(mode.on() ? "<dark_gray>  {0}" : "<green>› {0}", Lang.t(mode.choices[0])), Util.mm(mode.on() ? "<green>› {0}" : "<dark_gray>  {0}", Lang.t(mode.choices[1]))), k -> { if (admin()) { mode.shift(1, false); refresh(); } });
             back(45, () -> new Main(player).open());
             long done = entries.stream().filter(e -> !e.who().isEmpty()).count();
             List<Component> l = new ArrayList<>(wrap("<gray>", g.desc()));

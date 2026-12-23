@@ -14,7 +14,7 @@ commands:
     usage: /timer <start|pause|resume|reset|set|up|down>
   goal:
     description: Zeigt den Fortschritt des aktuellen Ziels
-    aliases: [ziel, progress, result]
+    aliases: [ziel, progress, result, overview, uebersicht, übersicht]
     usage: /goal
   joker:
     description: Setzt im Force Battle einen Joker ein

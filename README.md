@@ -27,7 +27,7 @@ Ein paar Challenges brauchen Funktionen, die ältere Minecraft-Versionen nicht h
 | `/challenges` | Menü für alles |
 | `/challenges web` | Link zur Anmeldung im Browser |
 | `/timer start`, `pause`, `resume`, `reset`, `set 1h30m`, `up`, `down` | Timer steuern |
-| `/goal` | Fortschritt des aktuellen Ziels: alle Einträge und wer sie hat |
+| `/overview` (oder `/goal`) | Übersicht zum aktuellen Ziel: was geschafft ist, was fehlt und wer es hat |
 | `/joker` (oder Schleichen + F) | Aufgabe im Force Battle überspringen |
 | `/skip` | Aktuelles Ziel für alle überspringen (Admin) |
 | `/backpack` | Rucksack, wenn die Regel an ist |
@@ -51,7 +51,10 @@ Es ist immer genau ein Ziel aktiv. Es bestimmt, wann die Runde endet und wer gew
 
 In den Einstellungen eines Ziels lassen sich einzelne Mobs, Items oder Biome abwählen, die nicht zählen sollen.
 
-Bei Sammelzielen stellst du ein, ob alle gemeinsam oder gegeneinander spielen und ob die Reihenfolge frei oder zufällig vorgegeben ist. Für „All Mobs mit nächstem Mob" wähle „Nacheinander, zufällig vorgegeben".
+Bei Sammelzielen stellst du ein, ob alle gemeinsam oder gegeneinander spielen. Dazu gibt es zwei Modi, die sich jederzeit umschalten lassen:
+
+- **Freie Wahl:** Ihr entscheidet selbst, in welcher Reihenfolge ihr sammelt.
+- **Vorgegeben:** Es zählt immer nur das angezeigte Ziel, danach kommt das nächste.
 
 ## Weboberfläche
 

@@ -123,7 +123,7 @@ public final class Goals {
                                 Function<String, Entry> entry, BiConsumer<Goal, BiConsumer<Player, String>> source) {
         Goal g = new Goal(group, id, name, icon, desc);
         Setting mode = g.choice("wertung", "Wertung", race ? 1 : 0, "Alle gemeinsam", "Jeder gegen jeden");
-        Setting order = g.choice("reihenfolge", "Reihenfolge", 0, "Beliebig", "Nacheinander, zufällig vorgegeben");
+        Setting order = g.choice("reihenfolge", "Modus", 0, "Freie Wahl: Reihenfolge egal", "Vorgegeben: eins nach dem anderen");
         Progress done = new Progress(g);
         Map<String, List<String>> listCache = g.map();
         Supplier<List<String>> full = () -> listCache.computeIfAbsent("l", k -> {

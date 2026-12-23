@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.0.3
+
+- Neuer Befehl `/overview` (auch `/übersicht`): zeigt alles, was schon geschafft ist und was noch fehlt, mit Filter
+- Sammelziele haben einen klaren Modus-Umschalter: „Freie Wahl" oder „Vorgegeben", in der Übersicht und im Browser
+- „Ziele & Battles" im Browser zeigt oben das aktive Ziel mit Fortschritt, Modus und Übersicht
+
 ## 1.0.2
 
 - Neues Ziel „Alle Tiere töten"
