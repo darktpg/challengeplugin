@@ -110,6 +110,7 @@ Zum Kompilieren gehören die Paper-API und die `ChallengePlugin`-Jar in den Clas
 | `map()`, `set()` | Speicher bis zum Ausschalten |
 | `bar(p, text, fortschritt, farbe)` | Eigene Bossbar |
 | `mod(p, attribut, wert)` | Attribut ändern, wird automatisch zurückgesetzt |
+| `options`, `without()` | Liste abwählbarer Einträge anbieten und die abgewählten lesen |
 | `onEnable`, `onDisable`, `onReset` | Eigenes Auf- und Abbauen |
 
 ### Regeln

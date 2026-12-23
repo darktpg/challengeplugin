@@ -44,7 +44,7 @@ public final class Targets {
         public Material icon() {
             return switch (type) {
                 case ITEM, BLOCK, ESSEN -> Material.valueOf(key);
-                case MOB -> mobIcon(EntityType.valueOf(key));
+                case MOB -> mobIcon(Pools.mob(key));
                 case ADVANCEMENT -> {
                     Advancement a = advancement();
                     yield a == null || a.getDisplay() == null ? type.icon : a.getDisplay().icon().getType();
@@ -63,7 +63,7 @@ public final class Targets {
         public Component name() {
             return switch (type) {
                 case ITEM, BLOCK, ESSEN -> Component.translatable(Material.valueOf(key));
-                case MOB -> Component.translatable(EntityType.valueOf(key));
+                case MOB -> Component.translatable(Pools.mob(key));
                 case BIOM -> biomeName(key);
                 case ADVANCEMENT -> {
                     Advancement a = advancement();
@@ -100,27 +100,58 @@ public final class Targets {
 
     @SuppressWarnings("removal")
     public static Material mobIcon(EntityType t) {
-        Material m = Material.matchMaterial(t.name() + "_SPAWN_EGG");
+        Material m = Material.matchMaterial(Pools.name(t) + "_SPAWN_EGG");
         return m != null ? m : t == EntityType.ENDER_DRAGON ? Material.DRAGON_HEAD : t == EntityType.WITHER ? Material.NETHER_STAR : Material.ZOMBIE_HEAD;
     }
 
     private static <T> T pick(List<T> l, Random r) { return l.get(r.nextInt(l.size())); }
 
-    /** @param around Bezugspunkt für Höhen und Koordinaten */
-    public static Target random(Type type, int level, Random r, Location around) {
+    /** Alle möglichen Schlüssel einer Aufgabenart; leer bei Zahlen wie Höhe oder Schaden. */
+    private static List<String> pool(Type type, int level) {
+        return switch (type) {
+            case ITEM -> Pools.items(level).stream().map(Enum::name).toList();
+            case BLOCK -> Pools.blocks(level).stream().map(Enum::name).toList();
+            case MOB -> Pools.mobs(level).stream().map(Pools::name).toList();
+            case BIOM -> Pools.biomes(level).stream().map(b -> b.getKey().toString()).toList();
+            case ADVANCEMENT -> Pools.advancements(level).stream().map(a -> a.getKey().toString()).toList();
+            case ESSEN -> Pools.foods().stream().filter(m -> level == 2 || Pools.items(level).contains(m)).map(Enum::name).toList();
+            default -> List.of();
+        };
+    }
+
+    /** Abwählbare Einträge; bei gemischten Aufgaben zusätzlich jede Art als Ganzes ("ITEM|*"). */
+    public static List<Challenge.Option> options(int level, Type... types) {
+        List<Challenge.Option> l = new ArrayList<>();
+        if (types.length > 1) for (Type t : types)
+            l.add(new Challenge.Option(t + "|*", new de.challengeplugin.core.Goal.Entry(t.icon, Util.mm("Ganze Art: {0}", de.challengeplugin.core.Lang.t(t.title)), List.of(), false)));
+        for (Type t : types) for (String k : pool(t, level)) {
+            Target x = new Target(t, k);
+            l.add(new Challenge.Option(x.toString(), x.entry()));
+        }
+        return l;
+    }
+
+    /**
+     * @param around  Bezugspunkt für Höhen und Koordinaten
+     * @param without abgewählte Einträge; sind alle abgewählt, wird die Auswahl ignoriert, damit das Spiel weitergeht
+     */
+    public static Target random(Type[] types, int level, Random r, Location around, Set<String> without) {
+        List<Type> allowed = new ArrayList<>();
+        for (Type t : types) {
+            List<String> p = pool(t, level);
+            if (!without.contains(t + "|*") && (p.isEmpty() || p.stream().anyMatch(k -> !without.contains(t + "|" + k)))) allowed.add(t);
+        }
+        Type type = allowed.isEmpty() ? types[r.nextInt(types.length)] : pick(allowed, r);
+        List<String> pool = pool(type, level), rest = pool.stream().filter(k -> !without.contains(type + "|" + k)).toList();
+        if (!pool.isEmpty()) return new Target(type, pick(rest.isEmpty() ? pool : rest, r));
         String key = switch (type) {
-            case ITEM -> pick(Pools.items(level), r).name();
-            case BLOCK -> pick(Pools.blocks(level), r).name();
-            case MOB -> pick(Pools.mobs(level), r).name();
-            case BIOM -> pick(Pools.biomes(level), r).getKey().toString();
-            case ADVANCEMENT -> pick(Pools.advancements(level), r).getKey().toString();
             case HOEHE -> String.valueOf(around.getWorld().getMinHeight() + 6 + r.nextInt(level == 0 ? 180 : 300));
             case KOORDINATEN -> {
                 int d = new int[]{150, 400, 1000}[level];
                 yield around.getWorld().getName() + "," + (around.getBlockX() + r.nextInt(-d, d + 1)) + "," + (around.getBlockZ() + r.nextInt(-d, d + 1));
             }
-            case ESSEN -> pick(Pools.foods().stream().filter(m -> level == 2 || Pools.items(level).contains(m)).toList(), r).name();
             case SCHADEN -> String.valueOf(1 + r.nextInt(6 + level * 5));
+            default -> throw new IllegalStateException("Keine Aufgaben für " + type);
         };
         return new Target(type, key);
     }
@@ -145,7 +176,7 @@ public final class Targets {
     public static void listen(Challenge c, BiConsumer<Player, Target> done) {
         c.on(EntityDeathEvent.class, EventPriority.MONITOR, e -> {
             Player p = e.getEntity().getKiller();
-            if (p != null && c.active(p)) done.accept(p, new Target(Type.MOB, e.getEntityType().name()));
+            if (p != null && c.active(p)) done.accept(p, new Target(Type.MOB, Pools.name(e.getEntityType())));
         });
         c.on(PlayerItemConsumeEvent.class, EventPriority.MONITOR, e -> done.accept(e.getPlayer(), new Target(Type.ESSEN, e.getItem().getType().name())));
         c.on(EntityDamageEvent.class, EventPriority.MONITOR, e -> {

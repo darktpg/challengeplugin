@@ -105,6 +105,11 @@ final class Api {
     // ---- Lesen ----
 
     Object get(String route) {
+        if (route.startsWith("optionen/")) return web.sync(() -> {
+                Challenge c = plugin.challenges.get(route.substring(9));
+                if (c == null || c.options == null) throw new HttpError(404, "Hier gibt es nichts auszuwählen");
+                return c.options.get().stream().map(o -> Map.of("key", o.key(), "name", web.assets.text(o.entry().name()), "bild", o.entry().image(), "ohne", c.without().contains(o.key()))).toList();
+            });
         return switch (route) {
             case "live" -> live();
             case "alles" -> web.sync(this::everything);
@@ -132,6 +137,8 @@ final class Api {
         m.put("bild", "item/" + (c.icon.isItem() ? c.icon : Material.PAPER).name());
         m.put("an", c.enabled());
         m.put("ausloesbar", c.trigger != null);
+        m.put("optionen", c.options != null);
+        m.put("ohne", c.options == null ? 0 : c.without().size());
         m.put("einstellungen", c.settings.stream().map(s -> {
             Map<String, Object> x = new LinkedHashMap<>();
             x.put("key", s.key);
@@ -236,6 +243,15 @@ final class Api {
                 Setting s = c.settings.stream().filter(x -> x.key.equals(str(b, "key"))).findFirst().orElseThrow(() -> new HttpError(404, "Diese Einstellung gibt es nicht"));
                 s.set(need(b, "wert").getAsInt());
                 return Map.of("wert", s.get());
+            }
+            case "ohne" -> {
+                Challenge c = find(b);
+                if (c.options == null) throw new HttpError(400, "Hier gibt es nichts auszuwählen");
+                Set<String> known = new HashSet<>();
+                c.options.get().forEach(o -> known.add(o.key()));
+                List<String> keys = new ArrayList<>();
+                need(b, "keys").getAsJsonArray().forEach(e -> { if (known.contains(e.getAsString())) keys.add(e.getAsString()); });
+                c.without(keys, need(b, "ohne").getAsBoolean());
             }
             case "standard" -> find(b).settings.forEach(s -> s.set(s.def));
             case "ausloesen" -> {

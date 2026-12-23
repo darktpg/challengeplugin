@@ -70,6 +70,29 @@ public class Challenge implements Listener {
 
     public String desc() { return Lang.t(desc); }
 
+    // ---- Abwählbare Einträge ----
+
+    /** Ein Mob, Item, Biom ..., das sich einzeln abwählen lässt. */
+    public record Option(String key, Goal.Entry entry) {}
+
+    /** Alles, was abgewählt werden kann; null, wenn es hier nichts auszuwählen gibt. */
+    public java.util.function.Supplier<List<Option>> options;
+    private Set<String> without;
+
+    /** Schlüssel der abgewählten Einträge. */
+    public Set<String> without() {
+        if (without == null) without = Set.copyOf(plugin.store.settings.getStringList("challenges." + id + ".ohne"));
+        return without;
+    }
+
+    public void without(Collection<String> keys, boolean off) {
+        Set<String> s = new LinkedHashSet<>(without());
+        if (off) s.addAll(keys);
+        else s.removeAll(keys);
+        plugin.store.settings.set("challenges." + id + ".ohne", s.isEmpty() ? null : List.copyOf(s));
+        without = Set.copyOf(s);
+    }
+
     // ---- Einstellungen ----
 
     public Setting num(String key, String name, int def, int min, int max, int step, String unit) {

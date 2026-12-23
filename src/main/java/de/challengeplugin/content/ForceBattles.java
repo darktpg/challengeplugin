@@ -50,6 +50,8 @@ public final class ForceBattles {
         Map<UUID, ItemDisplay> displays = g.map();
         g.duration = time::get;
         g.deathEnds = false;
+        // Höhen, Koordinaten und Schaden allein haben nichts Einzelnes zum Abwählen.
+        if (types.length > 1 || !Targets.options(2, types).isEmpty()) g.options = () -> Targets.options(diff.get(), types);
 
         class State {
             String base(Player p) { return "u." + pl().teams.unit(p); }
@@ -80,7 +82,7 @@ public final class ForceBattles {
                 Target t = null;
                 // Keine Wiederholung und nichts, was sofort erledigt wäre; nach 200 Versuchen ist der Pool erschöpft.
                 for (int i = 0; i < 200; i++) {
-                    t = Targets.random(types[r.nextInt(types.length)], diff.get(), r, around);
+                    t = Targets.random(types, diff.get(), r, around, g.without());
                     if (!seen.contains(t.toString()) && (same.on() || !Targets.met(t, p))) break;
                 }
                 return t;
@@ -221,11 +223,15 @@ public final class ForceBattles {
         Setting diff = g.choice("stufe", "Schwierigkeit", 0, "Leicht", "Mittel", "Alles");
         Setting lock = g.choice("modus", "Modus", 0, "Normal", "Lockout: ein Feld zählt nur für den Ersten");
         g.deathEnds = false;
+        g.options = () -> Targets.options(diff.get(), Type.ITEM);
         Progress done = new Progress(g);
         java.util.function.Supplier<List<String>> card = () -> {
             List<String> l = g.state().getStringList("karte");
             if (l.size() == 25) return l;
             List<Material> pool = new ArrayList<>(Pools.items(diff.get()));
+            pool.removeIf(x -> g.without().contains("ITEM|" + x.name()));
+            // Eine Karte braucht 25 Felder; notfalls mit abgewählten Items auffüllen.
+            if (pool.size() < 25) pool = new ArrayList<>(Pools.items(diff.get()));
             Collections.shuffle(pool);
             l = pool.stream().limit(25).map(Enum::name).toList();
             g.state().set("karte", l);

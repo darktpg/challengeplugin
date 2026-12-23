@@ -4,7 +4,7 @@
 [![Download](https://img.shields.io/github/v/release/darktpg/challengeplugin?label=Download)](https://github.com/darktpg/challengeplugin/releases/latest)
 ![Paper](https://img.shields.io/badge/Paper-1.20%20bis%2026.3-blue)
 
-Minecraft-Challenges für Paper: über 250 Challenges, 72 Ziele, Force Battles, Randomizer und ein Timer. Alles lässt sich im Spiel mit `/challenges` oder im Browser einstellen und live umschalten. Dazu gibt es einen Designer für OBS-Quellen.
+Minecraft-Challenges für Paper: über 250 Challenges, 73 Ziele, Force Battles, Randomizer und ein Timer. Alles lässt sich im Spiel mit `/challenges` oder im Browser einstellen und live umschalten. Dazu gibt es einen Designer für OBS-Quellen.
 
 ![Dashboard mit Timer, Ziel und aktiven Challenges](docs/dashboard.png)
 
@@ -42,12 +42,14 @@ Weitere Unterbefehle von `/challenges`: `an`, `aus`, `setze`, `trigger`, `ziel`,
 
 Es ist immer genau ein Ziel aktiv. Es bestimmt, wann die Runde endet und wer gewonnen hat:
 
-- **Entity töten:** Enderdrache, Wither, Warden, alle Bosse, alle Mobs, alle Monster
+- **Entity töten:** Enderdrache, Wither, Warden, alle Bosse, alle Mobs, alle Tiere, alle Monster
 - **Punkte sammeln:** meiste Items, Blöcke, Erze, Smaragde, XP, Todesarten und mehr
 - **Schnellste Zeit:** Elytra, Kuchen, Raid, Beacon, alle Wollfarben und mehr
 - **Alles sammeln:** alle Items, Biome, Advancements, Todesarten, Schallplatten
 - **Force Battles:** zufällige Aufgaben auf Zeit mit Jokern, einzeln oder in Teams, dazu Bingo
 - **Sonstige:** Last Man Standing, Überleben
+
+In den Einstellungen eines Ziels lassen sich einzelne Mobs, Items oder Biome abwählen, die nicht zählen sollen.
 
 Bei Sammelzielen stellst du ein, ob alle gemeinsam oder gegeneinander spielen und ob die Reihenfolge frei oder zufällig vorgegeben ist. Für „All Mobs mit nächstem Mob" wähle „Nacheinander, zufällig vorgegeben".
 

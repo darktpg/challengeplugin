@@ -37,13 +37,14 @@ public final class ForceChallenges {
             Setting time = c.num("zeit", "Zeit für die Aufgabe", seconds, 10, 3600, 15, " s");
             Setting diff = c.choice("stufe", "Schwierigkeit", 0, "Leicht", "Mittel", "Alles");
             Setting who = c.choice("wer", "Wer muss es schaffen", 0, "Jeder für sich", "Einer reicht");
+            if (types.length > 1 || !Targets.options(2, types).isEmpty()) c.options = () -> Targets.options(diff.get(), types);
             Set<UUID> done = c.set();
 
             Runnable next = () -> {
                 Location at = Util.players().isEmpty() ? ChallengePlugin.get().worlds.spawn() : Util.pick(Util.players()).getLocation();
                 Target t = null;
                 for (int i = 0; i < 50; i++) {
-                    t = Targets.random(Util.pick(types), diff.get(), new Random(), at);
+                    t = Targets.random(types, diff.get(), new Random(), at, c.without());
                     Target x = t;
                     if (Util.players().stream().noneMatch(p -> Targets.met(x, p))) break;
                 }

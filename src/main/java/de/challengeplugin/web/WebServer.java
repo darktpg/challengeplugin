@@ -113,13 +113,22 @@ public final class WebServer {
     public String loginLink() { return base() + "/#/login/" + auth.newCode(); }
 
     <T> T sync(Callable<T> c) {
+        // Nicht callSyncMethod: Das verschluckt fehlende Methoden (LinkageError) und liefert dann einfach null.
+        CompletableFuture<T> f = new CompletableFuture<>();
         try {
-            return Bukkit.getScheduler().callSyncMethod(plugin, c).get(15, TimeUnit.SECONDS);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                try {
+                    f.complete(c.call());
+                } catch (Throwable t) {
+                    f.completeExceptionally(t);
+                }
+            });
+            return f.get(15, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
             if (e.getCause() instanceof HttpError h) throw h;
             if (e.getCause() instanceof IllegalArgumentException x) throw new HttpError(400, x.getMessage());
             throw new IllegalStateException(e.getCause());
-        } catch (TimeoutException | CancellationException e) {
+        } catch (TimeoutException | CancellationException | org.bukkit.plugin.IllegalPluginAccessException e) {
             throw new HttpError(503, "Der Server ist gerade beschäftigt");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

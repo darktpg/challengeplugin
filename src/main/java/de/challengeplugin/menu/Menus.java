@@ -149,7 +149,35 @@ public final class Menus {
                 });
             }
             back(27, () -> parent.open());
+            if (c.options != null) set(33, item(Material.HOPPER, Util.mm("<yellow>Einträge auswählen"), Util.mm("<gray>Einzelne Mobs, Items usw. weglassen"), Util.mm("<gray>Abgewählt: <white>{0}", c.without().size())), k -> new Options(player, c, this).open());
             set(31, item(Material.BUCKET, Util.mm("<yellow>Standardwerte")), k -> { if (admin()) { c.settings.forEach(s -> s.set(s.def)); refresh(); } });
+        }
+    }
+
+    /** Einzelne Mobs, Items, Biome ... einer Challenge abwählen. */
+    public static final class Options extends Menu {
+        private final Challenge c;
+        private final Menu parent;
+        private final List<Challenge.Option> all;
+        private boolean onlyOff;
+
+        public Options(Player p, Challenge c, Menu parent) {
+            super(p, 6, Util.mm("<dark_gray>{0}", c.name()));
+            this.c = c;
+            this.parent = parent;
+            this.all = c.options.get();
+        }
+
+        @Override protected void draw() {
+            list(all.stream().filter(o -> !onlyOff || c.without().contains(o.key())).toList(), (slot, o) -> {
+                boolean off = c.without().contains(o.key());
+                set(slot, glow(item(off ? Material.GRAY_DYE : o.entry().icon(), Util.mm(off ? "<gray><strikethrough>{0}" : "<white>{0}", o.entry().name()), Util.mm(off ? "<red>✘ Zählt nicht" : "<green>✔ Zählt"), Util.mm("<gray>Klick zum Umschalten")), !off), k -> {
+                    if (admin()) { c.without(List.of(o.key()), !off); refresh(); }
+                });
+            });
+            back(45, () -> parent.open());
+            set(52, item(Material.REDSTONE_TORCH, Util.mm(onlyOff ? "<yellow>Alle zeigen" : "<yellow>Nur abgewählte zeigen")), k -> { onlyOff = !onlyOff; page = 0; refresh(); });
+            set(53, item(Material.MILK_BUCKET, Util.mm("<yellow>Alle wieder auswählen")), k -> { if (admin()) { c.without(List.copyOf(c.without()), false); refresh(); } });
         }
     }
 

@@ -3,6 +3,7 @@ package de.challengeplugin.web;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import de.challengeplugin.ChallengePlugin;
+import de.challengeplugin.core.Compat;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -177,8 +178,9 @@ final class Assets {
                 String k = t.key().substring(t.key().lastIndexOf('.') + 1).replace('_', ' ');
                 s = k.isEmpty() ? k : Character.toUpperCase(k.charAt(0)) + k.substring(1);
             }
-            for (int i = 0; i < t.args().size(); i++) {
-                String a = text(t.args().get(i));
+            var args = Compat.arguments(t);
+            for (int i = 0; i < args.size(); i++) {
+                String a = text(args.get(i));
                 s = s.replace("%" + (i + 1) + "$s", a).replaceFirst("%s", java.util.regex.Matcher.quoteReplacement(a));
             }
             b.append(s);

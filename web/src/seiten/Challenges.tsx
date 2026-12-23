@@ -22,6 +22,9 @@ function Liste({ regel, titel, text }: { regel: boolean; titel: string; text: st
     .map((k) => ({ ...k, challenges: k.challenges.filter((c) => (!nurAn || c.an) && (!wort || `${c.name} ${c.text}`.toLowerCase().includes(wort))) }))
     .filter((k) => k.challenges.length > 0)
 
+  // Wer hier nach "Alle Mobs" sucht, soll das passende Ziel trotzdem finden.
+  const ziele = regel || !wort ? [] : alles.ziele.flatMap((g) => g.ziele).filter((z) => (!nurAn || z.an) && `${z.name} ${z.text}`.toLowerCase().includes(wort))
+
   return (
     <Seite titel={titel} text={text}>
       <div className="flex gap-2">
@@ -58,7 +61,17 @@ function Liste({ regel, titel, text }: { regel: boolean; titel: string; text: st
           </div>
         </section>
       ))}
-      {sichtbar.length === 0 && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{t("Nichts gefunden.")}</p>}
+      {ziele.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-sm font-medium text-muted-foreground">{t("Ziele & Battles")}</h2>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {ziele.map((z) => (
+              <ChallengeKarte key={z.id} c={z} ziel />
+            ))}
+          </div>
+        </section>
+      )}
+      {sichtbar.length + ziele.length === 0 && <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">{t("Nichts gefunden.")}</p>}
     </Seite>
   )
 }

@@ -1,4 +1,11 @@
 export const en: Record<string, string> = {
+  "Was soll zählen?": "What should count?",
+  "{0} von {1}": "{0} of {1}",
+  "{0} abgewählt": "{0} deselected",
+  "Alle auswählen": "Select all",
+  "Alle abwählen": "Deselect all",
+  "Treffer auswählen": "Select matches",
+  "Treffer abwählen": "Deselect matches",
   "% Chance": "% chance",
   "-te Mal": "th time",
   "ALS NÄCHSTES": "UP NEXT",

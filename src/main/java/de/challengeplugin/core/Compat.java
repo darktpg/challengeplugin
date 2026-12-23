@@ -1,5 +1,8 @@
 package de.challengeplugin.core;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.ComponentLike;
+import net.kyori.adventure.text.TranslatableComponent;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
@@ -204,6 +207,14 @@ public final class Compat {
         ItemStack[] r = new ItemStack[p.length];
         for (int i = 0; i < p.length; i++) if (!p[i].isEmpty()) r[i] = ItemStack.deserializeBytes(Base64.getDecoder().decode(p[i]));
         return r;
+    }
+
+    private static final Method ARGUMENTS = method(TranslatableComponent.class, "arguments"), ARGS = method(TranslatableComponent.class, "args");
+
+    /** Einsetzwerte eines übersetzbaren Textes; die alte Methode ist seit 26.3 weg, die neue gibt es auf 1.20 noch nicht. */
+    public static List<Component> arguments(TranslatableComponent c) {
+        List<?> l = (List<?>) call(ARGUMENTS != null ? ARGUMENTS : ARGS, c);
+        return l.stream().map(x -> ((ComponentLike) x).asComponent()).toList();
     }
 
     // ---- Server ----

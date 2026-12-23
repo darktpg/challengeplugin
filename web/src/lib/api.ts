@@ -16,6 +16,9 @@ export type Challenge = {
   bild: string
   an: boolean
   ausloesbar: boolean
+  /** Lassen sich einzelne Mobs, Items usw. abwählen? */
+  optionen: boolean
+  ohne: number
   einstellungen: Einstellung[]
 }
 export type Kategorie = { id: string; name: string; text: string; bild: string; regel: boolean; challenges: Challenge[] }

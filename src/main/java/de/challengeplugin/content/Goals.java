@@ -81,16 +81,20 @@ public final class Goals {
         kill("ziel_schneegolem", "Schneegolem", Material.CARVED_PUMPKIN, "SNOW_GOLEM");
         collect(Group.TOETEN, "ziel_bosse", "Alle Bosse", Material.WITHER_SKELETON_SKULL, "Enderdrache, Wither, Warden und Elder Guardian", false,
                 () -> List.of("ENDER_DRAGON", "WITHER", "WARDEN", "ELDER_GUARDIAN"), Goals::mob, Goals::onKill);
-        collect(Group.TOETEN, "ziel_monster", "Alle Monster", Material.ZOMBIE_HEAD, "Töte jede Monsterart mindestens einmal", false,
-                () -> names(Pools.monsters()), Goals::mob, Goals::onKill);
-        collect(Group.TOETEN, "ziel_mobs", "Alle Mobs", Material.CREEPER_HEAD, "Töte jede Mobart mindestens einmal", false,
-                () -> names(Pools.mobs(2)), Goals::mob, Goals::onKill);
+        collect(Group.TOETEN, "ziel_monster", "Alle Monster töten", Material.ZOMBIE_HEAD, "Töte jede Monsterart mindestens einmal", false,
+                () -> mobNames(Pools.monsters()), Goals::mob, Goals::onKill);
+        collect(Group.TOETEN, "ziel_tiere", "Alle Tiere töten", Material.BEEF, "Töte jede Tierart mindestens einmal, auch im Wasser und im Nether", false,
+                () -> mobNames(Pools.animals()), Goals::mob, Goals::onKill);
+        collect(Group.TOETEN, "ziel_mobs", "Alle Mobs töten", Material.CREEPER_HEAD, "Töte jede Mobart mindestens einmal", false,
+                () -> mobNames(Pools.mobs(2)), Goals::mob, Goals::onKill);
     }
+
+    private static List<String> mobNames(List<EntityType> l) { return l.stream().map(Pools::name).toList(); }
 
     private static List<String> names(List<? extends Enum<?>> l) { return l.stream().map(Enum::name).toList(); }
 
     private static Entry mob(String k) {
-        EntityType t = EntityType.valueOf(k);
+        EntityType t = Pools.mob(k);
         return new Entry(Targets.mobIcon(t), Component.translatable(t), List.of(), false, "mob/" + k);
     }
 
@@ -102,12 +106,12 @@ public final class Goals {
             // Drache und Wither sterben oft ohne direkten Spielertreffer: dann zählt der nächste Spieler.
             if (p == null && (e.getEntityType() == EntityType.ENDER_DRAGON || e.getEntityType() == EntityType.WITHER))
                 p = Util.players().stream().filter(x -> x.getWorld() == e.getEntity().getWorld()).min(Comparator.comparingDouble(x -> x.getLocation().distanceSquared(e.getEntity().getLocation()))).orElse(null);
-            if (p != null && g.active(p)) hit.accept(p, e.getEntityType().name());
+            if (p != null && g.active(p)) hit.accept(p, Pools.name(e.getEntityType()));
         });
     }
 
     private static void kill(String id, String name, Material icon, String type) {
-        collect(Group.TOETEN, id, name, icon, "Besiege diesen Gegner", false, () -> List.of(type), Goals::mob, Goals::onKill);
+        collect(Group.TOETEN, id, name, icon, "Besiege diesen Gegner", false, () -> List.of(type), Goals::mob, Goals::onKill).options = null;
     }
 
     // ---- Listen abarbeiten (Alle Items, Alle Mobs, Rennen ...) ----
@@ -122,7 +126,7 @@ public final class Goals {
         Setting order = g.choice("reihenfolge", "Reihenfolge", 0, "Beliebig", "Nacheinander, zufällig vorgegeben");
         Progress done = new Progress(g);
         Map<String, List<String>> listCache = g.map();
-        Supplier<List<String>> all = () -> listCache.computeIfAbsent("l", k -> {
+        Supplier<List<String>> full = () -> listCache.computeIfAbsent("l", k -> {
             // Die Liste wird pro Runde eingefroren, damit gesperrte Items sie nicht mitten im Spiel verändern.
             List<String> saved = g.state().getStringList("liste");
             if (!saved.isEmpty()) return saved;
@@ -131,12 +135,25 @@ public final class Goals {
             g.state().set("liste", l);
             return l;
         });
+        // Abgewählte Einträge bleiben in der Liste und werden nur ausgeblendet: so lassen sie sich mitten im Spiel zurückholen.
+        Set<?>[] seen = {null};
+        Supplier<List<String>> all = () -> {
+            if (seen[0] != g.without()) {
+                seen[0] = g.without();
+                listCache.remove("ohne");
+            }
+            List<String> l = listCache.get("ohne");
+            if (l == null) listCache.put("ohne", l = full.get().stream().filter(k -> !g.without().contains(k)).toList());
+            return l;
+        };
+        java.util.function.ToIntFunction<String> count = u -> (int) all.get().stream().filter(done.of(u)::contains).count();
+        g.options = () -> full.get().stream().sorted().map(k -> new Challenge.Option(k, entry.apply(k))).toList();
         Function<Player, String> unit = p -> mode.on() ? pl().teams.unit(p) : ALL;
         Function<String, String> current = u -> all.get().stream().filter(k -> !done.of(u).contains(k)).findFirst().orElse(null);
         g.deathEnds = !race;
         BiConsumer<String, String> complete = (u, key) -> {
             if (!done.add(u, key)) return;
-            int n = done.of(u).size(), size = all.get().size();
+            int n = count.applyAsInt(u), size = all.get().size();
             Component who = u.equals(ALL) ? null : pl().teams.name(u);
             if (size > 1) Util.say(who == null ? Util.mm("<green>✔ <white>{0} <gray>({1}/{2})", entry.apply(key).name(), n, size)
                     : Util.mm("<green>✔ {0}<gray>: <white>{1} <gray>({2}/{3})", who, entry.apply(key).name(), n, size));
@@ -152,8 +169,13 @@ public final class Goals {
         source.accept(g, hit);
         g.everyPlayer(20, p -> {
             String u = unit.apply(p);
-            int n = done.of(u).size(), size = all.get().size();
-            if (size <= 1) return;
+            int n = count.applyAsInt(u), size = all.get().size();
+            // Wer den letzten offenen Eintrag abwählt, hat das Ziel damit erreicht.
+            if (size > 0 && n >= size) {
+                g.win(u.equals(ALL) ? null : pl().teams.name(u));
+                return;
+            }
+            if (size == 0 || full.get().size() <= 1) return;
             String cur = order.on() ? current.apply(u) : null;
             Component text = cur == null ? Util.mm("<gold>{0}</gold> <gray>{1}/{2}", g.name(), n, size) : Util.mm("<gold>{0}</gold> <gray>({1}/{2})", entry.apply(cur).name(), n, size);
             g.bar(p, text, (double) n / size, BossBar.Color.GREEN);
@@ -190,8 +212,9 @@ public final class Goals {
             String unitKey = mode.on() ? u : ALL;
             Set<String> d = done.of(unitKey);
             List<String> open = all.get().stream().filter(k -> !d.contains(k)).limit(9).toList();
-            return new Goal.View(d.size(), all.get().size(), d.size(), -1, open.isEmpty() ? null : entry.apply(open.get(0)), order.on(),
-                    last(d, 8).stream().map(entry).toList(), open.stream().skip(1).map(entry).toList());
+            int n = count.applyAsInt(unitKey);
+            return new Goal.View(n, all.get().size(), n, -1, open.isEmpty() ? null : entry.apply(open.get(0)), order.on(),
+                    last(d.stream().filter(all.get()::contains).toList(), 8).stream().map(entry).toList(), open.stream().skip(1).map(entry).toList());
         };
         return m.register(g);
     }
@@ -241,8 +264,8 @@ public final class Goals {
         List<String> breed = List.of("COW", "PIG", "SHEEP", "CHICKEN", "RABBIT", "HORSE", "DONKEY", "WOLF", "CAT", "FOX", "BEE", "GOAT", "TURTLE", "LLAMA", "PANDA", "OCELOT", "MOOSHROOM",
                 "HOGLIN", "STRIDER", "AXOLOTL", "FROG", "CAMEL", "SNIFFER", "ARMADILLO", "NAUTILUS");
         collect(Group.SAMMELN, "ziel_zuechten", "Alle Tiere züchten", Material.WHEAT, "Jede Tierart einmal vermehren", false,
-                () -> breed.stream().filter(n -> { try { EntityType.valueOf(n); return true; } catch (IllegalArgumentException x) { return false; } }).toList(), Goals::mob,
-                (g, hit) -> g.on(EntityBreedEvent.class, EventPriority.MONITOR, e -> { if (e.getBreeder() instanceof Player p && g.active(p)) hit.accept(p, e.getEntityType().name()); }));
+                () -> breed.stream().filter(n -> Pools.mob(n) != null).toList(), Goals::mob,
+                (g, hit) -> g.on(EntityBreedEvent.class, EventPriority.MONITOR, e -> { if (e.getBreeder() instanceof Player p && g.active(p)) hit.accept(p, Pools.name(e.getEntityType())); }));
     }
 
     static final Map<EntityDamageEvent.DamageCause, String> DEATHS = new LinkedHashMap<>();
@@ -281,7 +304,7 @@ public final class Goals {
     // ---- Schnellste Zeit ----
 
     private static void single(String id, String name, Material icon, String desc, BiConsumer<Goal, java.util.function.Consumer<Player>> source) {
-        collect(Group.SCHNELL, id, name, icon, desc, true, () -> List.of("ziel"), k -> new Entry(icon, Util.mm(name), List.of(), false), (g, hit) -> source.accept(g, p -> hit.accept(p, "ziel")));
+        collect(Group.SCHNELL, id, name, icon, desc, true, () -> List.of("ziel"), k -> new Entry(icon, Util.mm(name), List.of(), false), (g, hit) -> source.accept(g, p -> hit.accept(p, "ziel"))).options = null;
     }
 
     private static void check(String id, String name, Material icon, String desc, java.util.function.Predicate<Player> done) {

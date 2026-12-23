@@ -117,6 +117,7 @@ public final class MiscChallenges {
         m.add(SONSTIGE, id, name, icon, desc, c -> {
             Setting time = c.num("zeit", "Zeit pro Auftrag", 600, 30, 7200, 30, " s"), n = c.num("belohnung", "Belohnung", 1, 1, 10, 1, " Stacks");
             Setting diff = c.choice("stufe", "Schwierigkeit", 0, "Leicht", "Mittel", "Alles");
+            c.options = () -> Targets.options(diff.get(), type);
             java.util.function.Consumer<Player> done = p -> {
                 var t = Targets.Target.parse(c.state().getString("a"));
                 if (type == Targets.Type.ITEM) p.getInventory().removeItem(new ItemStack(Material.valueOf(t.key())));
@@ -127,7 +128,7 @@ public final class MiscChallenges {
             Targets.listen(c, (p, got) -> { String s = c.state().getString("a"); if (s != null && Targets.matches(Targets.Target.parse(s), got)) done.accept(p); });
             c.every(20, () -> {
                 int left = c.state().getInt("rest") - 1;
-                if (c.state().getString("a") == null || left <= 0) { c.state().set("a", Targets.random(type, diff.get(), new Random(), de.challengeplugin.ChallengePlugin.get().worlds.spawn()).toString()); left = time.get(); Util.say(Util.mm("Neuer Auftrag - {0}", Targets.Target.parse(c.state().getString("a")).task())); }
+                if (c.state().getString("a") == null || left <= 0) { c.state().set("a", Targets.random(new Targets.Type[]{type}, diff.get(), new Random(), de.challengeplugin.ChallengePlugin.get().worlds.spawn(), c.without()).toString()); left = time.get(); Util.say(Util.mm("Neuer Auftrag - {0}", Targets.Target.parse(c.state().getString("a")).task())); }
                 c.state().set("rest", left);
                 var t = Targets.Target.parse(c.state().getString("a"));
                 for (Player p : c.players()) { if (Targets.met(t, p)) { done.accept(p); return; } c.bar(p, Util.mm("<gold>Auftrag</gold> <dark_gray>|</dark_gray> {0} <gray>· {1}", t.task(), Util.time(left)), (double) left / time.get(), BossBar.Color.PURPLE); }

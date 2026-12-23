@@ -4,8 +4,11 @@ import de.challengeplugin.ChallengePlugin;
 import org.bukkit.*;
 import org.bukkit.advancement.Advancement;
 import org.bukkit.block.Biome;
+import org.bukkit.entity.Ambient;
+import org.bukkit.entity.Animals;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.EntityType;
+import org.bukkit.entity.WaterMob;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -28,6 +31,7 @@ public final class Pools {
             + "|ENDER_.*|.*SCUTE|WOLF_ARMOR|TURTLE.*|SPECTRAL.*|RESPAWN_ANCHOR|.*HARNESS|NAME_TAG|.*NAUTILUS.*|SLIME.*|STICKY.*|MYCELIUM|.*MUSHROOM_BLOCK|MUSHROOM_STEM|CRYING.*"
             + "|SADDLE|LEAD|COBWEB|POWDER_SNOW.*|PHANTOM.*|DAYLIGHT.*|COMPARATOR|OBSERVER|.*AMETHYST.*|TINTED.*|SPYGLASS|CALIBRATED.*|AXOLOTL.*|TADPOLE.*|BEE.*|HONEY.*|RABBIT_FOOT");
     private static final Set<String> NO_MOB = Set.of("GIANT", "ILLUSIONER", "ARMOR_STAND", "PLAYER", "MANNEQUIN");
+    private static final Set<String> UNDEAD_ANIMAL = Set.of("ZOMBIE_HORSE", "SKELETON_HORSE", "ZOMBIE_NAUTILUS", "CAMEL_HUSK");
     private static final Set<String> BOSS = Set.of("ENDER_DRAGON", "WITHER", "ELDER_GUARDIAN", "WARDEN");
     private static final Set<String> EASY_MOB = Set.of("BAT", "BEE", "CAVE_SPIDER", "CHICKEN", "COD", "COW", "CREEPER", "DONKEY", "DROWNED", "ENDERMAN", "FOX", "GLOW_SQUID",
             "GOAT", "HORSE", "IRON_GOLEM", "LLAMA", "PIG", "RABBIT", "SALMON", "SHEEP", "SILVERFISH", "SKELETON", "SLIME", "SPIDER", "SQUID", "VILLAGER", "WITCH", "WOLF", "ZOMBIE",
@@ -79,17 +83,34 @@ public final class Pools {
 
     public static List<Material> foods() { return cached("foods", () -> all().stream().filter(Material::isEdible).toList()); }
 
+    /** Einheitlicher Name wie "SNOW_GOLEM"; Bukkits Enum hieß vor 1.20.5 teils anders (SNOWMAN). */
+    public static String name(EntityType t) { return t.getKey().getKey().toUpperCase(Locale.ROOT); }
+
+    /** Gegenstück zu {@link #name}; null, wenn es den Mob in dieser Version nicht gibt. */
+    public static EntityType mob(String name) { return Registry.ENTITY_TYPE.get(NamespacedKey.minecraft(name.toLowerCase(Locale.ROOT))); }
+
     public static List<EntityType> mobs(int level) {
-        return cached("mobs" + level, () -> Arrays.stream(EntityType.values()).filter(t -> t.isAlive() && t.isSpawnable() && !NO_MOB.contains(t.name()))
-                .filter(t -> level >= 2 || level == 1 && !HARD_MOB.contains(t.name()) || EASY_MOB.contains(t.name())).toList());
+        return cached("mobs" + level, () -> Arrays.stream(EntityType.values()).filter(t -> t.isAlive() && t.isSpawnable() && !NO_MOB.contains(name(t)))
+                // Zombiepferde gibt es im Survival erst, seit es auch Wüstenkamele gibt (1.21.11).
+                .filter(t -> !name(t).equals("ZOMBIE_HORSE") || Material.getMaterial("CAMEL_HUSK_SPAWN_EGG") != null)
+                .filter(t -> level >= 2 || level == 1 && !HARD_MOB.contains(name(t)) || EASY_MOB.contains(name(t))).toList());
     }
 
     public static List<EntityType> monsters() { return cached("monsters", () -> mobs(2).stream().filter(t -> t.getEntityClass() != null && Enemy.class.isAssignableFrom(t.getEntityClass())).toList()); }
 
-    /** Mobs, die Challenges selbst spawnen dürfen: ohne Bosse. */
-    public static List<EntityType> spawnable() { return cached("spawnable", () -> mobs(2).stream().filter(t -> !BOSS.contains(t.name())).toList()); }
+    /** Friedliche und neutrale Tiere; keine Monster, Untoten, Dorfbewohner oder Golems. */
+    public static List<EntityType> animals() {
+        return cached("animals", () -> mobs(2).stream().filter(t -> {
+            Class<?> c = t.getEntityClass();
+            return c != null && !UNDEAD_ANIMAL.contains(name(t)) && !Enemy.class.isAssignableFrom(c)
+                    && (Animals.class.isAssignableFrom(c) || WaterMob.class.isAssignableFrom(c) || Ambient.class.isAssignableFrom(c));
+        }).toList());
+    }
 
-    public static List<EntityType> spawnableMonsters() { return cached("spawnableMonsters", () -> monsters().stream().filter(t -> !BOSS.contains(t.name())).toList()); }
+    /** Mobs, die Challenges selbst spawnen dürfen: ohne Bosse. */
+    public static List<EntityType> spawnable() { return cached("spawnable", () -> mobs(2).stream().filter(t -> !BOSS.contains(name(t))).toList()); }
+
+    public static List<EntityType> spawnableMonsters() { return cached("spawnableMonsters", () -> monsters().stream().filter(t -> !BOSS.contains(name(t))).toList()); }
 
     public static List<Biome> biomes(int level) {
         return cached("biomes" + level, () -> Compat.stream(Registry.BIOME).filter(b -> {

@@ -1,5 +1,15 @@
 # Änderungen
 
+## 1.0.2
+
+- Neues Ziel „Alle Tiere töten"
+- Einzelne Mobs, Items, Biome usw. lassen sich abwählen: bei allen Sammelzielen, Force Battles, Bingo, Zwischenzielen und Aufträgen, im Browser und im Spielmenü
+- „Alle Mobs" und „Alle Monster" heißen jetzt „Alle Mobs töten" und „Alle Monster töten"
+- Die Suche auf der Challenges-Seite im Browser findet auch Ziele
+- Behoben: Die Weboberfläche blieb auf Minecraft 26.3 leer
+- Behoben: Die Ziele „Schneegolem" und „Alle Tiere züchten" waren vor Minecraft 1.20.5 fehlerhaft
+- Behoben: „Alle Mobs" verlangte vor Minecraft 1.21.11 ein Zombiepferd, das es dort im Survival nicht gibt
+
 ## 1.0.1
 
 - Unterstützt jetzt auch Minecraft 1.20 und 26.3

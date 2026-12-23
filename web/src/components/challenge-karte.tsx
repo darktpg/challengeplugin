@@ -2,6 +2,7 @@ import { MinusIcon, PlusIcon, RotateCcwIcon, SlidersHorizontalIcon, Trash2Icon, 
 import { useState } from "react"
 
 import { Auswahl, Bild, Sicher, Zahl } from "@/components/bausteine"
+import { Optionen } from "@/components/optionen"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Slider } from "@/components/ui/slider"
@@ -78,6 +79,7 @@ export function ChallengeKarte({ c, ziel }: { c: Challenge; ziel?: boolean }) {
       <button type="button" className="min-w-0 flex-1 rounded text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50" onClick={() => setOffen(true)}>
         <span className="block text-sm font-medium">{c.name}</span>
         <span className="mt-0.5 line-clamp-3 block text-xs leading-relaxed text-muted-foreground">{c.text}</span>
+        {c.ohne > 0 && <span className="mt-1 block text-xs font-medium">{t("{0} abgewählt", c.ohne)}</span>}
       </button>
       <div className="flex flex-col items-end gap-1">
         {ziel ? (
@@ -113,7 +115,8 @@ export function ChallengeKarte({ c, ziel }: { c: Challenge; ziel?: boolean }) {
             {c.einstellungen.map((s) => (
               <Feld key={s.key} c={c} s={s} />
             ))}
-            {c.einstellungen.length === 0 && <p className="text-sm text-muted-foreground">{t("Hier gibt es nichts einzustellen.")}</p>}
+            {c.optionen && offen && <Optionen c={c} />}
+            {c.einstellungen.length === 0 && !c.optionen && <p className="text-sm text-muted-foreground">{t("Hier gibt es nichts einzustellen.")}</p>}
           </div>
           <SheetFooter className="flex-row flex-wrap">
             {ziel && !c.an && <Button onClick={() => schalte(true)}>{t("Als Ziel wählen")}</Button>}
